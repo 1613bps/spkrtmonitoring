@@ -291,6 +291,15 @@ body.role-mobile .topbar { width: 100%; max-width: 440px; left: 50%; right: auto
 body.role-mobile .bottom-nav { width: 100%; max-width: 440px; left: 50%; right: auto; transform: translateX(-50%); border-radius: 18px 18px 0 0; }
 body.role-mobile .admin-user-chip { display: none; }
 
+@media (max-width: 899px) {
+  .admin-user-chip { display: none; }
+  .search-input-wrap { max-width: none; }
+  .adm-kpi-num { font-size: 20px; }
+  .adm-kpi-foot { flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 6px; }
+  .card-head { flex-direction: column; align-items: stretch; }
+  .card-head select { width: 100% !important; min-width: 0 !important; }
+}
+
 @media (min-width: 441px) and (max-width: 899px) {
   body.role-mobile { background: var(--bg); }
   body.role-mobile .app-shell { max-width: 100%; box-shadow: none; }

@@ -250,9 +250,27 @@ export default function App() {
             </div>
           </div>
 
-          {!isAdmin && (
-            <nav className="bottom-nav">
-              {isPml ? (
+          <nav className="bottom-nav">
+            {isAdmin ? (
+              <>
+                <button type="button" className={`bnav-item ${tab === 'admin-overview' ? 'active' : ''}`} onClick={() => { setEditorState(null); setTab('admin-overview'); }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
+                  <span>Dashboard</span>
+                </button>
+                <button type="button" className={`bnav-item ${tab === 'admin-hierarchy' ? 'active' : ''}`} onClick={() => { setEditorState(null); setTab('admin-hierarchy'); }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                  <span>Alokasi</span>
+                </button>
+                <button type="button" className={`bnav-item ${tab === 'admin-profil' ? 'active' : ''}`} onClick={() => { setEditorState(null); setTab('admin-profil'); }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>
+                  <span>Profil</span>
+                </button>
+                <button type="button" className={`bnav-item ${tab === 'admin-kunjungan' ? 'active' : ''}`} onClick={() => { setEditorState(null); setTab('admin-kunjungan'); }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+                  <span>Log</span>
+                </button>
+              </>
+            ) : isPml ? (
                 <>
                   <button type="button" className={`bnav-item ${tab === 'pml-dashboard' && !editorState ? 'active' : ''}`} onClick={() => { setEditorState(null); setTab('pml-dashboard'); }}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg>
@@ -283,8 +301,7 @@ export default function App() {
                   </button>
                 </>
               )}
-            </nav>
-          )}
+          </nav>
         </div>
       )}
     </>

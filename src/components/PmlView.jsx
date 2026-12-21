@@ -37,7 +37,7 @@ export default function PmlView({ tab, appData, currentUser, onOpenSample, onRef
   async function handleFoto(e) {
     const file = e.target.files?.[0];
     if (!file) { setFotoBase64(''); return; }
-    const dataUrl = await compressImageFile(file, 1280, 0.78);
+    const dataUrl = await compressImageFile(file, 960, 0.7);
     setFotoBase64(dataUrl);
   }
 

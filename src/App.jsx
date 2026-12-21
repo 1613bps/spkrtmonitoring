@@ -41,7 +41,11 @@ export default function App() {
   const [tab, setTab] = useState('');
   const [editorState, setEditorState] = useState(null); // { sampleId, readOnly }
   const [loading, setLoadingState] = useState({ show: false, text: 'Memuat data...' });
+  const [syncing, setSyncing] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+
+  const getDataCacheKey = (u) =>
+    `spkrt1613_data_${String(u?.role || 'guest').toUpperCase()}_${String(u?.email || '').toLowerCase()}`;
 
   const toast = useCallback((msg) => {
     setToastMsg(msg);
@@ -67,24 +71,46 @@ export default function App() {
   }, [user, isAdmin, isPml]);
 
   const loadData = useCallback(
-    async (activeUser, forceRefresh = true) => {
+    async (activeUser, forceRefresh = true, silent = false) => {
       const targetUser = activeUser || user;
       if (!targetUser) return;
-      setLoading(true, 'Menyinkronkan data dari Spreadsheet...');
+      if (silent) setSyncing(true);
+      else setLoading(true, 'Menyinkronkan data dari Spreadsheet...');
       try {
         const res = await api.getInitialData(targetUser, forceRefresh);
-        setAppData(res.data || EMPTY_DATA);
+        const nextData = res.data || EMPTY_DATA;
+        setAppData(nextData);
+        try {
+          localStorage.setItem(getDataCacheKey(targetUser), JSON.stringify(nextData));
+        } catch {
+          // ignore quota exceeded
+        }
       } catch (err) {
-        toast(err.message || 'Gagal memuat data.');
+        if (!silent) toast(err.message || 'Gagal memuat data.');
       } finally {
-        setLoading(false);
+        if (silent) setSyncing(false);
+        else setLoading(false);
       }
     },
     [user, setLoading, toast]
   );
 
   useEffect(() => {
-    if (user) loadData(user, false);
+    if (!user) return;
+    let hasCache = false;
+    try {
+      const cachedRaw = localStorage.getItem(getDataCacheKey(user));
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw);
+        if (parsed && typeof parsed === 'object') {
+          setAppData(parsed);
+          hasCache = true;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    loadData(user, hasCache, hasCache);
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleLogout() {
@@ -179,7 +205,9 @@ export default function App() {
                     </div>
                   </div>
                 )}
-                <button className="btn btn-outline btn-sm" onClick={() => loadData(user, true)}>↻ Refresh</button>
+                <button className="btn btn-outline btn-sm" onClick={() => loadData(user, true, false)}>
+                  {syncing ? '↻ Sync...' : '↻ Refresh'}
+                </button>
                 <button className="btn btn-danger-soft btn-sm" onClick={handleLogout}>⇥ Keluar</button>
               </div>
             </div>

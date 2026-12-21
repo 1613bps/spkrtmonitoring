@@ -61,7 +61,8 @@ const KOMODITAS_HEADERS = [
   'Status Probing'
 ];
 
-const SPKRT_CACHE_TTL_SEC = 180;
+const SPKRT_CACHE_TTL_SEC = 600;
+const SPKRT_REF_CACHE_TTL_SEC = 21600; // 6 jam untuk Referensi Data Profile
 const SPKRT_CACHE_PREFIX = 'spkrt_init_';
 
 function jsonResponse(obj) {
@@ -246,7 +247,19 @@ function getInitialData(user, forceRefresh) {
     .filter(j => String(j['Tampilkan'] || '').trim().toLowerCase() === 'iya');
   const kunjungan = getSheetObjects(CONFIG.SHEETS.KUNJUNGAN);
   const profil = getSheetObjects(CONFIG.SHEETS.PROFIL);
-  const refProfil = getSheetObjects(CONFIG.SHEETS.REF_PROFIL);
+  const refCacheKey = SPKRT_CACHE_PREFIX + 'REF_PROFIL';
+  let refProfil = [];
+  const cachedRef = cache.get(refCacheKey);
+  if (cachedRef && !forceRefresh) {
+    try { refProfil = JSON.parse(cachedRef); } catch (e) { refProfil = []; }
+  }
+  if (!refProfil.length) {
+    refProfil = getSheetObjects(CONFIG.SHEETS.REF_PROFIL);
+    try {
+      const refJson = JSON.stringify(refProfil);
+      if (refJson.length < 95000) cache.put(refCacheKey, refJson, SPKRT_REF_CACHE_TTL_SEC);
+    } catch (e) {}
+  }
   const komoditas = getSheetObjects(CONFIG.SHEETS.KOMODITAS).map(c => ({
     ...c,
     'Status Probing': normalizeProbeStatusStrict(c['Status Probing'])

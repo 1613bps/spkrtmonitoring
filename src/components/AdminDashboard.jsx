@@ -260,25 +260,90 @@ export default function AdminDashboard({ tab, appData }) {
   }
 
   if (tab === 'admin-profil') {
+    const boolSpec = (label, keys) => ({
+      label,
+      type: 'bool',
+      get: (p) => (isYa(pickField(p, keys, 'Tidak')) ? 'Ya' : 'Tidak')
+    });
+    const numSpec = (label, key) => ({
+      label,
+      type: 'num',
+      get: (p) => toNum(p[key])
+    });
+    const catSpec = (label, keys) => ({
+      label,
+      type: 'cat',
+      get: (p) => pickField(p, keys, '-')
+    });
+
     const compareRows = [
+      // 1. Identitas Responden
+      catSpec('SLS / Alamat', ['SLS / Alamat', 'SLS', 'Alamat']),
+      catSpec('NKS', ['NKS']),
+      // 2. Anggota Rumah Tangga (Blok IV)
       { label: 'Total ART (Blok IV)', type: 'num', get: (p) => STEPPERS_SUM(p) },
-      { label: 'Bayi 0–2 Th', type: 'num', get: (p) => toNum(p['Bayi 0-2 Th']) },
-      { label: 'Balita 3–5 Th', type: 'num', get: (p) => toNum(p['Balita 3-5 Th (PAUD/TK)']) },
-      { label: 'Anak SD', type: 'num', get: (p) => toNum(p['Anak SD']) },
-      { label: 'Anak SMP/SMA', type: 'num', get: (p) => toNum(p['Anak SMP/SMA']) },
-      { label: 'Kuliah (D1/S1+)', type: 'num', get: (p) => toNum(p['Kuliah (Diploma/S1 ke atas)']) },
-      { label: 'Perempuan >10 Th', type: 'num', get: (p) => toNum(p['Perempuan >10 Th']) },
-      { label: 'Laki-laki 15–59 Th', type: 'num', get: (p) => toNum(p['Laki-laki Dewasa 15-59 Th']) },
-      { label: 'Lansia 60+ Th', type: 'num', get: (p) => toNum(p['Lansia 60+ Th']) },
-      { label: 'Ada yang Bekerja', type: 'bool', get: (p) => (isYa(p['Ada yang Bekerja']) ? 'Ya' : 'Tidak') },
-      { label: 'Buruh / Karyawan', type: 'bool', get: (p) => (isYa(p['Buruh/Karyawan']) ? 'Ya' : 'Tidak') },
-      { label: 'Pengusaha', type: 'bool', get: (p) => (isYa(p['Pengusaha']) ? 'Ya' : 'Tidak') },
-      { label: 'Sumber Listrik', type: 'cat', get: (p) => pickField(p, ['Sumber Listrik', 'Listrik']) },
-      { label: 'BBM Memasak', type: 'cat', get: (p) => pickField(p, ['BBM Memasak', 'Bahan Bakar Memasak']) },
-      { label: 'Mobil', type: 'bool', get: (p) => (isYa(p['Mobil']) ? 'Ya' : 'Tidak') },
-      { label: 'Sepeda Motor', type: 'bool', get: (p) => (isYa(p['Sepeda Motor']) ? 'Ya' : 'Tidak') },
-      { label: 'Internet', type: 'bool', get: (p) => (isYa(p['Internet']) ? 'Ya' : 'Tidak') },
-      { label: 'Pembayaran Digital', type: 'bool', get: (p) => (isYa(p['Pembayaran Digital']) ? 'Ya' : 'Tidak') }
+      numSpec('Bayi 0–2 Th', 'Bayi 0-2 Th'),
+      numSpec('Balita 3–5 Th (PAUD/TK)', 'Balita 3-5 Th (PAUD/TK)'),
+      numSpec('Anak SD', 'Anak SD'),
+      numSpec('Anak SMP/SMA', 'Anak SMP/SMA'),
+      numSpec('Kuliah (D1/S1+)', 'Kuliah (Diploma/S1 ke atas)'),
+      numSpec('Perempuan >10 Th', 'Perempuan >10 Th'),
+      numSpec('Laki-laki Dewasa 15–59 Th', 'Laki-laki Dewasa 15-59 Th'),
+      numSpec('Lansia 60+ Th', 'Lansia 60+ Th'),
+      // 3. Pekerjaan & ART
+      boolSpec('Ada yang Bekerja', ['Ada yang Bekerja']),
+      boolSpec('Buruh / Karyawan', ['Buruh/Karyawan', 'Bekerja sebagai Buruh/Karyawan']),
+      boolSpec('Pengusaha', ['Pengusaha', 'Bekerja sebagai Pengusaha']),
+      boolSpec('ART/Sopir/Satpam Makan di Rumah', ['ART/Sopir/Satpam Makan di Rumah']),
+      // 4. Sarana Angkutan
+      boolSpec('Kendaraan Pribadi', ['Kendaraan Pribadi', 'Kendaraan pribadi', 'Angkutan Pribadi']),
+      boolSpec('Angkutan Umum/Ojek/Berbayar', ['Angkutan Umum/Ojek/Berbayar', 'Angkutan umum/ojek/berbayar']),
+      boolSpec('Pesan Angkutan via Internet', ['Pesan Angkutan via Internet', 'Pesan angkutan via internet']),
+      // 5. Tempat Tinggal (Blok V No. 1–7)
+      catSpec('Status Rumah', ['Status Rumah', 'Status Kepemilikan Rumah', 'Status Tempat Tinggal']),
+      catSpec('Lantai', ['Lantai', 'Jenis Lantai']),
+      boolSpec('Atap Bukan Beton/Genteng', ['Atap Bukan Beton/Genteng', 'Atap bukan beton/genteng']),
+      boolSpec('Dinding Bukan Tembok', ['Dinding Bukan Tembok', 'Dinding bukan tembok']),
+      boolSpec('Tanah Hak Milik/HGB/Hak Pakai', ['Tanah Hak Milik/HGB/Hak Pakai', 'Tanah hak milik/HGB/hak pakai']),
+      boolSpec('Bangunan Campuran (Ada Usaha)', ['Bangunan Campuran (Ada Usaha)', 'Bangunan campuran (ada usaha)']),
+      boolSpec('Luas >= 100 m2', ['Luas 100 m2 atau Lebih', 'Luas 100 m2 atau lebih', 'Luas >= 100 m2']),
+      // 6. Air & Energi (Blok V No. 8–9)
+      boolSpec('Air Kemasan / Isi Ulang', ['Air Kemasan/Isi Ulang', 'Air kemasan/isi ulang', 'Air Minum Kemasan/Isi Ulang']),
+      boolSpec('Leding / PDAM', ['Leding/PDAM']),
+      boolSpec('Sumur / Sumur Bor / Mata Air', ['Sumur/Sumur Bor/Mata Air', 'Sumur/sumur bor/mata air']),
+      boolSpec('Air Hujan / Permukaan', ['Air Hujan/Permukaan', 'Air hujan/permukaan']),
+      boolSpec('Air Membeli / Langganan', ['Air Membeli/Langganan', 'Air membeli/langganan']),
+      catSpec('Sumber Listrik', ['Sumber Listrik', 'Listrik']),
+      catSpec('BBM Memasak', ['BBM Memasak', 'BBM', 'Bahan Bakar Memasak']),
+      // 7. Aset & Layanan Digital
+      boolSpec('Mobil', ['Mobil', 'Aset: Mobil']),
+      boolSpec('Sepeda Motor', ['Sepeda Motor', 'Aset: Sepeda Motor']),
+      boolSpec('Perahu / Kapal Motor', ['Perahu/Kapal Motor', 'Perahu/kapal motor', 'Aset: Perahu/Kapal Motor']),
+      boolSpec('Sepeda', ['Sepeda', 'Aset: Sepeda']),
+      boolSpec('AC', ['AC', 'Aset: AC']),
+      boolSpec('Lemari Es', ['Lemari Es', 'Kulkas', 'Aset: Lemari Es']),
+      boolSpec('Telepon Seluler', ['Telepon Seluler', 'HP', 'Aset: Telepon Seluler']),
+      boolSpec('TV Berbayar', ['TV Berbayar', 'Aset: TV Berbayar']),
+      boolSpec('Internet', ['Internet', 'Aset: Internet']),
+      boolSpec('Layanan Digital Berbayar', ['Layanan Digital Berbayar', 'Aset: Layanan Digital Berbayar']),
+      // 8. Kesehatan & Transaksi Digital
+      boolSpec('Perjalanan Bukan Sekolah/Kerja', ['Perjalanan Bukan Sekolah/Kerja', 'Perjalanan bukan sekolah/kerja']),
+      boolSpec('Keluhan Kesehatan', ['Keluhan Kesehatan', 'Keluhan kesehatan']),
+      boolSpec('Berobat', ['Berobat']),
+      catSpec('Jaminan Kesehatan', ['Jaminan Kesehatan', 'Jaminan']),
+      boolSpec('Belanja Online', ['Belanja Online', 'Belanja online']),
+      boolSpec('Pembayaran Digital', ['Pembayaran Digital']),
+      // 9. Ringkasan Probing Komoditas
+      {
+        label: 'BL/BLp/S (Ada)',
+        type: 'num',
+        get: (p) => getLatestKomoditasGroupRows(appData.komoditas, p['ID Sampel'], 'bl').filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length
+      },
+      {
+        label: 'HR/HRp/LK (Ada)',
+        type: 'num',
+        get: (p) => getLatestKomoditasGroupRows(appData.komoditas, p['ID Sampel'], 'hr').filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length
+      }
     ];
 
     const commodityData = (() => {

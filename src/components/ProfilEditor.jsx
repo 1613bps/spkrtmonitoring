@@ -324,15 +324,40 @@ export default function ProfilEditor({
       </div>
 
       {menu === 'profile' && (
-        <form className="card" onSubmit={handleSaveProfile}>
-          <label>Nama Kepala Rumah Tangga <span className="req">*</span></label>
-          <input type="text" required disabled={readOnly} value={form.namaKrt} onChange={(e) => setField('namaKrt', e.target.value)} />
-          <label>SLS / Alamat</label>
-          <input type="text" disabled={readOnly} value={form.sls} onChange={(e) => setField('sls', e.target.value)} />
-          <label>NKS (Opsional)</label>
-          <input type="text" disabled={readOnly} value={form.nks} onChange={(e) => setField('nks', e.target.value)} />
+        <form className="pf-form" onSubmit={handleSaveProfile}>
+          <div className="pf-field">
+            <label>NAMA KEPALA RUMAH TANGGA <span className="req">*</span></label>
+            <input
+              type="text"
+              placeholder="Nama"
+              required
+              disabled={readOnly}
+              value={form.namaKrt}
+              onChange={(e) => setField('namaKrt', e.target.value)}
+            />
+          </div>
+          <div className="pf-field">
+            <label>SLS / ALAMAT (RT, RW, DUSUN)</label>
+            <input
+              type="text"
+              placeholder="RT 02/RW 01, Dusun ..."
+              disabled={readOnly}
+              value={form.sls}
+              onChange={(e) => setField('sls', e.target.value)}
+            />
+          </div>
+          <div className="pf-field">
+            <label>NKS (OPSIONAL)</label>
+            <input
+              type="text"
+              placeholder="0123"
+              disabled={readOnly}
+              value={form.nks}
+              onChange={(e) => setField('nks', e.target.value)}
+            />
+          </div>
 
-          <div className="section-title">Anggota Rumah Tangga (Blok IV)</div>
+          <div className="section-title">ANGGOTA RUMAH TANGGA (BLOK IV)</div>
           <div className="group-card">
             {STEPPERS.map((s) => (
               <div className="stepper-row" key={s.id}>
@@ -346,49 +371,54 @@ export default function ProfilEditor({
             ))}
           </div>
 
-          <div className="section-title">Pekerjaan dan ART</div>
+          <div className="section-title">PEKERJAAN DAN ART</div>
           <div className="group-card">
             <SwitchRow label="Ada yang bekerja" checked={form.adaBekerja} onChange={(v) => setField('adaBekerja', v)} disabled={readOnly} />
-            <SwitchRow label="Buruh/karyawan" checked={form.buruh} onChange={(v) => setField('buruh', v)} disabled={readOnly} />
-            <SwitchRow label="Pengusaha" checked={form.pengusaha} onChange={(v) => setField('pengusaha', v)} disabled={readOnly} />
-            <SwitchRow label="ART/sopir/satpam makan di rumah" checked={form.artMakan} onChange={(v) => setField('artMakan', v)} disabled={readOnly} />
+            <SwitchRow label="Bekerja sebagai buruh/karyawan" checked={form.buruh} onChange={(v) => setField('buruh', v)} disabled={readOnly} />
+            <SwitchRow label="Bekerja sebagai pengusaha" checked={form.pengusaha} onChange={(v) => setField('pengusaha', v)} disabled={readOnly} />
+            <SwitchRow label="ART/sopir/satpam makan di rumah (IV.3)" checked={form.artMakan} onChange={(v) => setField('artMakan', v)} disabled={readOnly} />
           </div>
 
-          <div className="section-title">Sarana Angkutan</div>
+          <div className="section-title">SARANA ANGKUTAN SEKOLAH/KERJA (KOLOM 10 DAN 14)</div>
           <div className="group-card">
             <SwitchRow label="Kendaraan pribadi" checked={form.angkutanPribadi} onChange={(v) => setField('angkutanPribadi', v)} disabled={readOnly} />
-            <SwitchRow label="Angkutan umum/ojek/berbayar" checked={form.angkutanUmum} onChange={(v) => setField('angkutanUmum', v)} disabled={readOnly} />
-            <SwitchRow label="Pesan angkutan via internet" checked={form.pesanAngkutanOnline} onChange={(v) => setField('pesanAngkutanOnline', v)} disabled={readOnly} />
+            <SwitchRow label="Kendaraan umum, ojek, atau berbayar" checked={form.angkutanUmum} onChange={(v) => setField('angkutanUmum', v)} disabled={readOnly} />
+            <SwitchRow label="Pesan angkutan lewat internet" checked={form.pesanAngkutanOnline} onChange={(v) => setField('pesanAngkutanOnline', v)} disabled={readOnly} />
           </div>
 
-          <div className="section-title">Tempat Tinggal (Blok V No. 1–7)</div>
-          <div className="seg-group seg-3">
-            {['Milik sendiri', 'Kontrak/sewa', 'Dinas/bebas sewa'].map((val) => (
-              <button
-                key={val}
-                type="button"
-                className={`seg-btn ${form.statusTempatTinggal === val ? 'active' : ''}`}
-                disabled={readOnly}
-                onClick={() => setField('statusTempatTinggal', val)}
-              >
-                {val === 'Dinas/bebas sewa' ? 'Dinas/bebas' : val}
-              </button>
-            ))}
-          </div>
-          <div className="seg-group seg-2">
-            {['Keramik/marmer/ubin', 'Kayu/semen/bambu/tanah'].map((val) => (
-              <button
-                key={val}
-                type="button"
-                className={`seg-btn ${form.jenisLantai === val ? 'active' : ''}`}
-                disabled={readOnly}
-                onClick={() => setField('jenisLantai', val)}
-              >
-                {val === 'Keramik/marmer/ubin' ? 'Keramik/ubin' : 'Kayu/semen/tanah'}
-              </button>
-            ))}
-          </div>
+          <div className="section-title">TEMPAT TINGGAL (BLOK V NO. 1-7)</div>
           <div className="group-card">
+            <div className="pf-inner-block">
+              <div className="sub-label">Status tempat tinggal</div>
+              <div className="seg-group seg-3 pf-seg-joined">
+                {['Milik sendiri', 'Kontrak/sewa', 'Dinas/bebas sewa'].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={`seg-btn ${form.statusTempatTinggal === val ? 'active' : ''}`}
+                    disabled={readOnly}
+                    onClick={() => setField('statusTempatTinggal', val)}
+                  >
+                    {val}
+                  </button>
+                ))}
+              </div>
+              <div className="sub-label" style={{ marginTop: 14 }}>Lantai</div>
+              <div className="seg-group seg-2 pf-seg-joined">
+                {['Keramik/marmer/ubin', 'Kayu/semen/bambu/tanah'].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={`seg-btn ${form.jenisLantai === val ? 'active' : ''}`}
+                    disabled={readOnly}
+                    onClick={() => setField('jenisLantai', val)}
+                  >
+                    {val}
+                  </button>
+                ))}
+              </div>
+              <div className="sub-label" style={{ marginTop: 14, marginBottom: 4 }}>Atap, dinding, lahan, dan luas</div>
+            </div>
             <SwitchRow label="Atap bukan beton/genteng" checked={form.atapBukanBeton} onChange={(v) => setField('atapBukanBeton', v)} disabled={readOnly} />
             <SwitchRow label="Dinding bukan tembok" checked={form.dindingBukanTembok} onChange={(v) => setField('dindingBukanTembok', v)} disabled={readOnly} />
             <SwitchRow label="Tanah hak milik/HGB/hak pakai" checked={form.tanahHakMilik} onChange={(v) => setField('tanahHakMilik', v)} disabled={readOnly} />
@@ -396,38 +426,46 @@ export default function ProfilEditor({
             <SwitchRow label="Luas 100 m2 atau lebih" checked={form.luas100} onChange={(v) => setField('luas100', v)} disabled={readOnly} />
           </div>
 
-          <div className="section-title">Air &amp; Energi (Blok V No. 8–9)</div>
+          <div className="section-title">AIR (BLOK V NO. 8-9)</div>
           <div className="group-card">
-            <SwitchRow label="Air kemasan/isi ulang" checked={form.airKemasan} onChange={(v) => setField('airKemasan', v)} disabled={readOnly} />
+            <SwitchRow label="Air minum kemasan/isi ulang" checked={form.airKemasan} onChange={(v) => setField('airKemasan', v)} disabled={readOnly} />
             <SwitchRow label="Leding/PDAM" checked={form.leding} onChange={(v) => setField('leding', v)} disabled={readOnly} />
             <SwitchRow label="Sumur/sumur bor/mata air" checked={form.sumur} onChange={(v) => setField('sumur', v)} disabled={readOnly} />
             <SwitchRow label="Air hujan/permukaan" checked={form.airHujan} onChange={(v) => setField('airHujan', v)} disabled={readOnly} />
-            <SwitchRow label="Air membeli/langganan" checked={form.airBeli} onChange={(v) => setField('airBeli', v)} disabled={readOnly} />
-          </div>
-          <div className="choice-list">
-            {['PLN prabayar (token)', 'PLN pascabayar', 'Non-PLN', 'Tanpa listrik'].map((val) => (
-              <div
-                key={val}
-                className={`choice-item ${form.listrik === val ? 'active' : ''}`}
-                onClick={() => !readOnly && setField('listrik', val)}
-              >
-                {val}
-              </div>
-            ))}
-          </div>
-          <div className="choice-list">
-            {['LPG/gas kota', 'Listrik', 'Minyak tanah', 'Kayu/arang/briket'].map((val) => (
-              <div
-                key={val}
-                className={`choice-item ${form.bahanBakar === val ? 'active' : ''}`}
-                onClick={() => !readOnly && setField('bahanBakar', val)}
-              >
-                {val}
-              </div>
-            ))}
+            <SwitchRow label="Air didapat dengan membeli/langganan" checked={form.airBeli} onChange={(v) => setField('airBeli', v)} disabled={readOnly} />
           </div>
 
-          <div className="section-title">Aset &amp; Layanan Digital</div>
+          <div className="section-title">LISTRIK DAN MASAK (BLOK V NO. 10-11)</div>
+          <div className="group-card">
+            <div className="pf-inner-block">
+              <div className="sub-label">Listrik</div>
+              <div className="choice-list">
+                {['PLN prabayar (token)', 'PLN pascabayar', 'Non-PLN', 'Tanpa listrik'].map((val) => (
+                  <div
+                    key={val}
+                    className={`choice-item ${form.listrik === val ? 'active' : ''}`}
+                    onClick={() => !readOnly && setField('listrik', val)}
+                  >
+                    {val}
+                  </div>
+                ))}
+              </div>
+              <div className="sub-label" style={{ marginTop: 14 }}>Bahan bakar memasak</div>
+              <div className="choice-list" style={{ marginBottom: 4 }}>
+                {['Listrik', 'LPG/gas kota', 'Minyak tanah', 'Kayu/arang/briket'].map((val) => (
+                  <div
+                    key={val}
+                    className={`choice-item ${form.bahanBakar === val ? 'active' : ''}`}
+                    onClick={() => !readOnly && setField('bahanBakar', val)}
+                  >
+                    {val}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="section-title">BARANG DIMILIKI (BLOK V NO. 12)</div>
           <div className="group-card">
             <SwitchRow label="Mobil" checked={form.asetMobil} onChange={(v) => setField('asetMobil', v)} disabled={readOnly} />
             <SwitchRow label="Sepeda motor" checked={form.asetMotor} onChange={(v) => setField('asetMotor', v)} disabled={readOnly} />
@@ -441,33 +479,34 @@ export default function ProfilEditor({
             <SwitchRow label="Layanan digital berbayar" checked={form.asetLayananDigital} onChange={(v) => setField('asetLayananDigital', v)} disabled={readOnly} />
           </div>
 
-          <div className="section-title">Kesehatan &amp; Transaksi Digital</div>
+          <div className="section-title">KEJADIAN DALAM PERIODE SURVEI (BLOK V NO. 13-17)</div>
           <div className="group-card">
             <SwitchRow label="Perjalanan bukan sekolah/kerja" checked={form.perjalananNonKerja} onChange={(v) => setField('perjalananNonKerja', v)} disabled={readOnly} />
             <SwitchRow label="Keluhan kesehatan" checked={form.keluhanKesehatan} onChange={(v) => setField('keluhanKesehatan', v)} disabled={readOnly} />
             <SwitchRow label="Berobat" checked={form.berobat} onChange={(v) => setField('berobat', v)} disabled={readOnly} />
-          </div>
-          <div className="seg-group seg-2">
-            {['Pakai jaminan', 'Tanpa jaminan'].map((val) => (
-              <button
-                key={val}
-                type="button"
-                className={`seg-btn ${form.jaminanKesehatan === val ? 'active' : ''}`}
-                disabled={readOnly}
-                onClick={() => setField('jaminanKesehatan', val)}
-              >
-                {val}
-              </button>
-            ))}
-          </div>
-          <div className="group-card">
+            <div className="pf-inner-block">
+              <div className="sub-label">Jaminan kesehatan</div>
+              <div className="seg-group seg-2 pf-seg-joined" style={{ marginBottom: 4 }}>
+                {['Pakai jaminan', 'Tanpa jaminan'].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={`seg-btn ${form.jaminanKesehatan === val ? 'active' : ''}`}
+                    disabled={readOnly}
+                    onClick={() => setField('jaminanKesehatan', val)}
+                  >
+                    {val}
+                  </button>
+                ))}
+              </div>
+            </div>
             <SwitchRow label="Belanja online" checked={form.belanjaOnline} onChange={(v) => setField('belanjaOnline', v)} disabled={readOnly} />
             <SwitchRow label="Pembayaran digital" checked={form.pembayaranDigital} onChange={(v) => setField('pembayaranDigital', v)} disabled={readOnly} />
           </div>
 
           {!readOnly && (
-            <button className="btn" type="submit" disabled={saving}>
-              {saving ? 'Menyimpan...' : 'Simpan Profile (Sesuai Tanggal Edit)'}
+            <button className="btn pf-submit-btn" type="submit" disabled={saving}>
+              {saving ? 'Menyimpan...' : 'Simpan dan lihat probing'}
             </button>
           )}
         </form>

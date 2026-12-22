@@ -35,6 +35,7 @@ export default function LoginView({ onLoginSuccess, setLoading }) {
       localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(res.user));
       localStorage.setItem(STORAGE_KEYS.LOGGED_IN, '1');
       localStorage.setItem(STORAGE_KEYS.SAVED_CREDS, JSON.stringify({ email: cleanEmail, password: cleanPass }));
+      setLoading(false);
       onLoginSuccess(res.user);
     } catch (err) {
       setError(err.message || 'Gagal login.');

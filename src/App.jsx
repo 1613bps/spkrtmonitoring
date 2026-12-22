@@ -110,6 +110,7 @@ export default function App() {
     } catch {
       // ignore
     }
+    if (hasCache) setLoading(false);
     loadData(user, hasCache, hasCache);
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 

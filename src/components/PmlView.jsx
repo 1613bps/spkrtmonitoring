@@ -127,7 +127,12 @@ export default function PmlView({ tab, appData, currentUser, onOpenSample, onRef
                     <div className="ppl-name">{p.name}</div>
                     <div className="ppl-sub">{[...p.wilayahLabels].slice(0, 2).join(', ') || 'Wilayah binaan'}</div>
                   </div>
-                  <span className="badge">{p.samples.length} Sampel</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <span className="badge">{p.samples.length} Sampel</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--primary-dark)' }}>
+                      {openIdx === idx ? '▾' : '▸'}
+                    </span>
+                  </div>
                 </div>
                 {openIdx === idx && (
                   <div className="ppl-body">
@@ -288,7 +293,12 @@ export default function PmlView({ tab, appData, currentUser, onOpenSample, onRef
                 <div className="ppl-name">{p.name}</div>
                 <div className="ppl-sub">Klik untuk buka card sampel (read-only)</div>
               </div>
-              <span className="badge">{p.samples.length} Sampel</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                <span className="badge">{p.samples.length} Sampel</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--primary-dark)' }}>
+                  {openIdx === idx ? '▾' : '▸'}
+                </span>
+              </div>
             </div>
             {openIdx === idx && (
               <div className="ppl-body">

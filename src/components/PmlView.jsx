@@ -253,13 +253,18 @@ export default function PmlView({ tab, appData, currentUser, onOpenSample, onRef
             ) : (
               riwayatRows.map((k, i) => {
                 const isPml = norm(k['Role']) === 'pml';
+                const sid = String(k['ID Sampel'] || '').trim();
+                const smp = (appData.sampel || []).find((s) => String(s['ID Sampel'] || '').trim() === sid) || {};
+                const prf = getLatestProfilRow(appData.profil, sid);
+                const namaKrt = (prf && prf['Nama Kepala Rumah Tangga']) || smp['Nama Rumah Tangga'] || '-';
                 return (
                   <div className="sample-row-card" style={{ cursor: 'default' }} key={k['ID Log'] || i}>
                     <div className="sample-top">
                       <span className={`badge ${isPml ? 'badge-warn' : 'badge-ok'}`}>{isPml ? 'Kunjungan PML' : 'Kunjungan PPL'}</span>
                       <span className="badge">{k['Status Jadwal'] || ''}</span>
                     </div>
-                    <div className="sample-name">{k['ID Sampel'] || ''} — {k['Kerjaan'] || ''}</div>
+                    <div className="sample-name">{namaKrt}</div>
+                    <div className="sample-meta">{sid} — {k['Kerjaan'] || ''}</div>
                     <div className="sample-meta">
                       Petugas: <b>{k['Nama Petugas'] || '-'}</b>
                       {isPml && k['Nama PPL yang Diawasi'] ? ` • Mengawasi: ${k['Nama PPL yang Diawasi']}` : ''}

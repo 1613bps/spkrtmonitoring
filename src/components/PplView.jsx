@@ -199,19 +199,26 @@ export default function PplView({ tab, appData, currentUser, onOpenSample, onRef
             {(appData.kunjungan || []).length === 0 ? (
               <div className="sample-meta">Belum ada riwayat.</div>
             ) : (
-              (appData.kunjungan || []).map((k, i) => (
-                <div className="sample-row-card" style={{ cursor: 'default' }} key={k['ID Log'] || i}>
-                  <div className="sample-top">
-                    <span className="sample-id">{k['ID Sampel'] || ''}</span>
-                    <span className="badge badge-ok">{k['Status Jadwal'] || ''}</span>
+              (appData.kunjungan || []).map((k, i) => {
+                const sid = String(k['ID Sampel'] || '').trim();
+                const smp = (appData.sampel || []).find((s) => String(s['ID Sampel'] || '').trim() === sid) || {};
+                const prf = getLatestProfilRow(appData.profil, sid);
+                const namaKrt = (prf && prf['Nama Kepala Rumah Tangga']) || smp['Nama Rumah Tangga'] || '-';
+                return (
+                  <div className="sample-row-card" style={{ cursor: 'default' }} key={k['ID Log'] || i}>
+                    <div className="sample-top">
+                      <span className="sample-id">{sid}</span>
+                      <span className="badge badge-ok">{k['Status Jadwal'] || ''}</span>
+                    </div>
+                    <div className="sample-name">{namaKrt}</div>
+                    <div className="sample-meta">{k['Kerjaan'] || ''}</div>
+                    <div className="sample-meta">
+                      {k['Timestamp'] || ''}{' '}
+                      {k['Link Foto'] && <a href={k['Link Foto']} target="_blank" rel="noopener noreferrer">• Foto</a>}
+                    </div>
                   </div>
-                  <div className="sample-name">{k['Kerjaan'] || ''}</div>
-                  <div className="sample-meta">
-                    {k['Timestamp'] || ''}{' '}
-                    {k['Link Foto'] && <a href={k['Link Foto']} target="_blank" rel="noopener noreferrer">• Foto</a>}
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         )}

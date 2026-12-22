@@ -900,11 +900,17 @@ export default function AdminDashboard({ tab, appData }) {
                 pagedKj.map((k, i) => {
                   const stRaw = k['Status Jadwal'] || 'Tepat Waktu';
                   const badgeCls = norm(stRaw).includes('tepat') ? 'badge-ok' : 'badge-warn';
+                  const sid = String(k['ID Sampel'] || '').trim();
+                  const smp = sampelRows.find((s) => String(s['ID Sampel'] || '').trim() === sid) || {};
+                  const namaKrt = smp['Nama Rumah Tangga'] || '-';
                   return (
                     <tr key={k['ID Log'] || i}>
                       <td>{k['Timestamp'] || '-'}</td>
                       <td><strong>{k['Nama Petugas'] || '-'}</strong></td>
-                      <td>{k['ID Sampel'] || '-'}</td>
+                      <td>
+                        <div><strong>{sid || '-'}</strong></div>
+                        <div style={{ fontSize: 11, color: 'var(--muted)' }}>{namaKrt}</div>
+                      </td>
                       <td>{k['Kerjaan'] || '-'}</td>
                       <td><span className={`badge ${badgeCls}`}>● {stRaw}</span></td>
                       <td>

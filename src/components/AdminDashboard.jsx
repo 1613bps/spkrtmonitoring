@@ -385,47 +385,29 @@ export default function AdminDashboard({ tab, appData }) {
         items: [
           {
             label: 'BL/BLp/S (Ada)',
-            type: 'num',
-            get: (p) => getLatestKomoditasGroupRows(appData.komoditas, p['ID Sampel'], 'bl').filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length
+            type: 'cat',
+            get: (p) => {
+              const rows = getLatestKomoditasGroupRows(appData.komoditas, p['ID Sampel'], 'bl');
+              const ada = rows.filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length;
+              const pct = rows.length ? Math.round((ada / rows.length) * 100) : 0;
+              return `${ada}/${rows.length} ada (${pct}%)`;
+            }
           },
           {
             label: 'HR/HRp/LK (Ada)',
-            type: 'num',
-            get: (p) => getLatestKomoditasGroupRows(appData.komoditas, p['ID Sampel'], 'hr').filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length
+            type: 'cat',
+            get: (p) => {
+              const rows = getLatestKomoditasGroupRows(appData.komoditas, p['ID Sampel'], 'hr');
+              const ada = rows.filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length;
+              const pct = rows.length ? Math.round((ada / rows.length) * 100) : 0;
+              return `${ada}/${rows.length} ada (${pct}%)`;
+            }
           }
         ]
       }
     ];
 
-    const commodityData = (() => {
-      const freqBl = {};
-      const freqHr = {};
-      const maps = filteredProfilSamples.map(([sid, p]) => {
-        const blRows = getLatestKomoditasGroupRows(appData.komoditas, sid, 'bl');
-        const hrRows = getLatestKomoditasGroupRows(appData.komoditas, sid, 'hr');
-        const blAda = [...new Set(blRows.filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').map((c) => String(c['Item Rekomendasi'] || c['Kode Komoditas'] || '').trim()).filter(Boolean))];
-        const hrAda = [...new Set(hrRows.filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').map((c) => String(c['Item Rekomendasi'] || c['Kode Komoditas'] || '').trim()).filter(Boolean))];
-        blAda.forEach((k) => { freqBl[k] = (freqBl[k] || 0) + 1; });
-        hrAda.forEach((k) => { freqHr[k] = (freqHr[k] || 0) + 1; });
-        return { sid, p, blRows, hrRows, blAda, hrAda };
-      });
-      const threshold = Math.ceil(filteredProfilSamples.length / 2);
-      const commonBl = Object.entries(freqBl).filter(([, c]) => c >= threshold).map(([k]) => k);
-      const commonHr = Object.entries(freqHr).filter(([, c]) => c >= threshold).map(([k]) => k);
-      const rows = maps.map((m) => {
-        const diffs = [
-          ...m.blAda.filter((k) => !commonBl.includes(k)).map((k) => `BL +${k}`),
-          ...commonBl.filter((k) => !m.blAda.includes(k)).map((k) => `BL -${k}`),
-          ...m.hrAda.filter((k) => !commonHr.includes(k)).map((k) => `HR +${k}`),
-          ...commonHr.filter((k) => !m.hrAda.includes(k)).map((k) => `HR -${k}`)
-        ];
-        return { ...m, diffs };
-      });
-      return {
-        deviantCount: rows.filter((r) => r.diffs.length > 0).length,
-        rows: commodityDiffOnly ? rows.filter((r) => r.diffs.length > 0) : rows
-      };
-    })();
+    const colTotalWidth = 230 + filteredProfilSamples.length * 140 + 170;
 
     return (
       <section>
@@ -541,14 +523,26 @@ export default function AdminDashboard({ tab, appData }) {
                     </span>
                   </div>
                   <div className="table-wrap">
-                    <table>
+                    <table
+                      className="compare-block-table"
+                      style={{ width: colTotalWidth, minWidth: colTotalWidth }}
+                    >
+                      <colgroup>
+                        <col style={{ width: 230 }} />
+                        {filteredProfilSamples.map(([sid]) => (
+                          <col key={sid} style={{ width: 140 }} />
+                        ))}
+                        <col style={{ width: 170 }} />
+                      </colgroup>
                       <thead>
                         <tr>
                           <th>Indikator</th>
                           {filteredProfilSamples.map(([sid, p]) => (
-                            <th key={sid}>
+                            <th key={sid} title={`${sid} - ${p['Nama Kepala Rumah Tangga'] || '-'}`}>
                               <div>{sid}</div>
-                              <div style={{ fontWeight: 500, color: 'var(--muted)' }}>{p['Nama Kepala Rumah Tangga'] || '-'}</div>
+                              <div style={{ fontWeight: 500, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {p['Nama Kepala Rumah Tangga'] || '-'}
+                              </div>
                             </th>
                           ))}
                           <th>Rata-rata / Mode</th>
@@ -557,18 +551,18 @@ export default function AdminDashboard({ tab, appData }) {
                       <tbody>
                         {rows.map(({ spec, vals, avgNum, modeVal, summary }) => (
                           <tr key={spec.label}>
-                            <td><strong>{spec.label}</strong></td>
+                            <td title={spec.label}><strong>{spec.label}</strong></td>
                             {vals.map((v, idx) => {
                               const isDiff =
                                 vals.length > 1 &&
                                 (spec.type === 'num' ? Math.abs(v - avgNum) >= 1.5 : v !== modeVal);
                               return (
-                                <td key={idx} className={isDiff ? 'dt-diff-cell' : ''}>
+                                <td key={idx} className={isDiff ? 'dt-diff-cell' : ''} title={String(v)}>
                                   {v}
                                 </td>
                               );
                             })}
-                            <td><span className="badge badge-muted">{summary}</span></td>
+                            <td title={summary}><span className="badge badge-muted">{summary}</span></td>
                           </tr>
                         ))}
                       </tbody>
@@ -578,74 +572,6 @@ export default function AdminDashboard({ tab, appData }) {
               );
             })
           )}
-        </div>
-
-        <div className="card">
-          <div className="card-head">
-            <div>
-              <h2>Perbandingan Komoditas BL/BLp/S &amp; HR/HRp/LK Antar RT</h2>
-              <p className="card-sub">Realisasi probing komoditas antar RT milik PPL terpilih</p>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className={`btn btn-outline btn-sm ${commodityDiffOnly ? 'active' : ''}`}
-                onClick={() => setCommodityDiffOnly((v) => !v)}
-              >
-                {commodityDiffOnly ? 'Tampilkan Semua RT' : 'Hanya RT Menyimpang'}
-              </button>
-              <span className="badge">{commodityData.deviantCount}/{filteredProfilSamples.length} RT menyimpang</span>
-            </div>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID Sampel</th>
-                  <th>Kepala RT</th>
-                  <th>BL/BLp/S (Ada)</th>
-                  <th>HR/HRp/LK (Ada)</th>
-                  <th>Status</th>
-                  <th>Komoditas Beda dari Mayoritas RT</th>
-                </tr>
-              </thead>
-              <tbody>
-                {commodityData.rows.length === 0 ? (
-                  <tr><td colSpan={6}>Tidak ada data RT.</td></tr>
-                ) : (
-                  commodityData.rows.map((r) => {
-                    const blPct = r.blRows.length ? Math.round((r.blAda.length / r.blRows.length) * 100) : 0;
-                    const hrPct = r.hrRows.length ? Math.round((r.hrAda.length / r.hrRows.length) * 100) : 0;
-                    return (
-                      <tr key={r.sid}>
-                        <td><strong>{r.sid}</strong></td>
-                        <td>{r.p['Nama Kepala Rumah Tangga'] || '-'}</td>
-                        <td><strong>{r.blAda.length}/{r.blRows.length}</strong> ({blPct}%)</td>
-                        <td><strong>{r.hrAda.length}/{r.hrRows.length}</strong> ({hrPct}%)</td>
-                        <td>
-                          <span className={`badge ${r.diffs.length > 0 ? 'badge-warn' : 'badge-ok'}`}>
-                            {r.diffs.length > 0 ? `${r.diffs.length} beda` : 'Konsisten'}
-                          </span>
-                        </td>
-                        <td>
-                          {r.diffs.length ? (
-                            <div className="item-pill-list">
-                              {r.diffs.slice(0, 8).map((d, i) => (
-                                <span className="item-pill" key={i}>{d}</span>
-                              ))}
-                              {r.diffs.length > 8 && <span className="item-pill">+{r.diffs.length - 8} lagi</span>}
-                            </div>
-                          ) : (
-                            <span style={{ color: 'var(--muted)' }}>Sama dengan mayoritas RT</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
         </div>
       </section>
     );

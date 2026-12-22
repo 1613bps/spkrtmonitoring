@@ -44,21 +44,15 @@ const KUNJUNGAN_HEADERS = [
 ];
 
 const KOMODITAS_HEADERS = [
-  'ID Log',
   'Timestamp',
-  'Tanggal',
   'Triwulan',
   'Email PPL',
-  'Nama PPL',
   'ID Sampel',
   'ID Profil',
-  'Nama KRT',
   'Kelompok Kuesioner',
-  'Jenis Kuesioner',
-  'Kode Pemicu',
-  'Kode Komoditas',
-  'Item Rekomendasi',
-  'Status Probing'
+  'Kode Ada',
+  'Kode Tidak Ada',
+  'Rasio Ada'
 ];
 
 const SPKRT_CACHE_TTL_SEC = 600;
@@ -470,56 +464,54 @@ function saveKomoditasBatch(items, meta) {
   const now = new Date();
   const tz = Session.getScriptTimeZone();
   const nowStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm:ss');
-  const todayStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
-  const batchPrefix = 'PRB-' + Utilities.formatDate(now, tz, 'yyyyMMddHHmmss');
 
-  const rows = items.map((it, idx) => {
-    const statusClean = normalizeProbeStatusStrict(it.statusProbing);
-    const kelompokClean = it.kelompokKuesioner || (
-      /HR|LK/i.test(String(it.jenisKuesioner || ''))
-        ? 'Makanan, Minuman, Rokok, & Tembakau (HR / HRp / LK)'
-        : 'Bukan Makanan & Sosio-Ekonomi (BL / BLp / S)'
-    );
+  // Kelompokkan menjadi maksimal 2 baris per sampel:
+  // 1 baris BL/BLp/S dan 1 baris HR/HRp/LK, kode dipisah titik koma (;)
+  const groups = {};
+  items.forEach(it => {
+    const isHr = /HR|LK/i.test(String(it.kelompokKuesioner || '')) || /\b(HR|HRP|LK)\b/i.test(String(it.jenisKuesioner || ''));
+    const kelompokClean = isHr
+      ? 'Makanan, Minuman, Rokok, & Tembakau (HR / HRp / LK)'
+      : 'Bukan Makanan & Sosio-Ekonomi (BL / BLp / S)';
 
+    if (!groups[kelompokClean]) groups[kelompokClean] = { ada: [], tidakAda: [] };
+    const code = String(it.kodeKomoditas || '').trim();
+    if (!code) return;
+    if (normalizeProbeStatusStrict(it.statusProbing) === 'Ada') {
+      groups[kelompokClean].ada.push(code);
+    } else {
+      groups[kelompokClean].tidakAda.push(code);
+    }
+  });
+
+  const rows = Object.keys(groups).map(kelompokClean => {
+    const g = groups[kelompokClean];
+    const total = g.ada.length + g.tidakAda.length;
     const record = {
-      'ID Log': `${batchPrefix}-${idx + 1}`,
       'Timestamp': nowStr,
-      'Tanggal': todayStr,
       'Triwulan': (meta && meta.triwulan) || 'Triwulan I',
       'Email PPL': (meta && meta.emailPpl) || '',
-      'Nama PPL': (meta && meta.namaPpl) || '',
       'ID Sampel': (meta && meta.idSampel) || '',
       'ID Profil': (meta && meta.idProfil) || '',
-      'Nama KRT': (meta && meta.namaKrt) || '',
       'Kelompok Kuesioner': kelompokClean,
-      'Jenis Kuesioner': it.jenisKuesioner || 'BL',
-      'Kode Pemicu': it.kodePemicu || 'BASE',
-      'Kode Komoditas': String(it.kodeKomoditas || '').trim(),
-      'Item Rekomendasi': String(it.itemRekomendasi || '').trim(),
-      'Status Probing': statusClean
+      'Kode Ada': g.ada.join(';'),
+      'Kode Tidak Ada': g.tidakAda.join(';'),
+      'Rasio Ada': `${g.ada.length}/${total}`
     };
-
     return headers.map(h => (h in record ? record[h] : ''));
   });
 
   const startRow = Math.max(sh.getLastRow() + 1, 2);
   sh.getRange(startRow, 1, rows.length, rows[0].length).setValues(rows);
 
-  const codeColIdx = headers.indexOf('Kode Komoditas') + 1;
-  if (codeColIdx > 0) sh.getRange(startRow, codeColIdx, rows.length, 1).setNumberFormat('@');
-
-  const statusColIdx = headers.indexOf('Status Probing') + 1;
-  if (statusColIdx > 0) {
-    const rule = SpreadsheetApp.newDataValidation()
-      .requireValueInList(['Ada', 'Tidak Ada'], true)
-      .setAllowInvalid(false)
-      .build();
-    sh.getRange(startRow, statusColIdx, rows.length, 1).setDataValidation(rule);
-  }
+  ['Kode Ada', 'Kode Tidak Ada', 'Rasio Ada'].forEach(colName => {
+    const idx = headers.indexOf(colName) + 1;
+    if (idx > 0) sh.getRange(startRow, idx, rows.length, 1).setNumberFormat('@');
+  });
 
   invalidateInitialDataCache();
   try {
     CacheService.getScriptCache().remove(getCacheKeyForUser({ role: 'PPL', email: meta && meta.emailPpl }));
   } catch (e) {}
-  return { ok: true, savedCount: rows.length };
+  return { ok: true, savedCount: items.length, savedRows: rows.length };
 }

@@ -77,6 +77,29 @@ export function isHrKomoditasRow(c) {
   );
 }
 
+function isCompactKomoditasRow(c) {
+  return c && ('Kode Ada' in c || 'Kode Tidak Ada' in c);
+}
+
+function expandCompactRow(r) {
+  const splitCodes = (val) =>
+    String(val || '')
+      .split(';')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  const adaCodes = splitCodes(r['Kode Ada']);
+  const tidakAdaCodes = splitCodes(r['Kode Tidak Ada']);
+  const base = {
+    Timestamp: r['Timestamp'] || '',
+    'ID Sampel': r['ID Sampel'] || '',
+    'Kelompok Kuesioner': r['Kelompok Kuesioner'] || ''
+  };
+  return [
+    ...adaCodes.map((k) => ({ ...base, 'Kode Komoditas': k, 'Status Probing': 'Ada' })),
+    ...tidakAdaCodes.map((k) => ({ ...base, 'Kode Komoditas': k, 'Status Probing': 'Tidak Ada' }))
+  ];
+}
+
 export function getLatestKomoditasGroupRows(komoditasRows, idSampel, groupType) {
   const id = normText(idSampel);
   const rows = (komoditasRows || [])
@@ -84,6 +107,13 @@ export function getLatestKomoditasGroupRows(komoditasRows, idSampel, groupType) 
     .filter((c) => (groupType === 'hr' ? isHrKomoditasRow(c) : !isHrKomoditasRow(c)))
     .sort((a, b) => parseRowTime(b, 'ID Log') - parseRowTime(a, 'ID Log'));
   if (!rows.length) return [];
+
+  // Format baru: 1 baris per kelompok dengan Kode Ada & Kode Tidak Ada dipisah ';'
+  if (isCompactKomoditasRow(rows[0])) {
+    return expandCompactRow(rows[0]);
+  }
+
+  // Format lama (backward-compatible): 1 baris per komoditas
   const getBatchKey = (r) => {
     const ts = String(r['Timestamp'] || '').trim();
     if (ts) return ts;
@@ -103,16 +133,19 @@ export function buildSampleStatusMaps(komoditasRows, idSampel) {
   const byNorm = {};
   const byCode = {};
   const byItem = {};
-  rows.forEach((c) => {
-    const st = normProbeStatus(c['Status Probing']);
-    const kodeRaw = String(c['Kode Komoditas'] || '').trim();
-    const kodeClean = normCode(kodeRaw);
-    const itemRaw = String(c['Item Rekomendasi'] || '').trim();
-    const itemClean = normText(itemRaw);
-    if (kodeRaw && itemRaw && !(`${kodeRaw}|${itemRaw}` in byExact)) byExact[`${kodeRaw}|${itemRaw}`] = st;
-    if (kodeClean && itemClean && !(`${kodeClean}|${itemClean}` in byNorm)) byNorm[`${kodeClean}|${itemClean}`] = st;
-    if (kodeClean && !(kodeClean in byCode)) byCode[kodeClean] = st;
-    if (itemClean && !(itemClean in byItem)) byItem[itemClean] = st;
+  rows.forEach((rawRow) => {
+    const expanded = isCompactKomoditasRow(rawRow) ? expandCompactRow(rawRow) : [rawRow];
+    expanded.forEach((c) => {
+      const st = normProbeStatus(c['Status Probing']);
+      const kodeRaw = String(c['Kode Komoditas'] || '').trim();
+      const kodeClean = normCode(kodeRaw);
+      const itemRaw = String(c['Item Rekomendasi'] || '').trim();
+      const itemClean = normText(itemRaw);
+      if (kodeRaw && itemRaw && !(`${kodeRaw}|${itemRaw}` in byExact)) byExact[`${kodeRaw}|${itemRaw}`] = st;
+      if (kodeClean && itemClean && !(`${kodeClean}|${itemClean}` in byNorm)) byNorm[`${kodeClean}|${itemClean}`] = st;
+      if (kodeClean && !(kodeClean in byCode)) byCode[kodeClean] = st;
+      if (itemClean && !(itemClean in byItem)) byItem[itemClean] = st;
+    });
   });
   return { byExact, byNorm, byCode, byItem };
 }

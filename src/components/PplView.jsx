@@ -153,9 +153,26 @@ export default function PplView({ tab, appData, currentUser, onOpenSample, onRef
             </select>
 
             <label>Foto Bukti Kunjungan <span className="req">*</span></label>
-            <input type="file" accept="image/*" capture="environment" required onChange={handleFoto} />
-            {fotoBase64 && (
-              <img src={fotoBase64} alt="Preview" style={{ width: '100%', maxHeight: 190, objectFit: 'cover', borderRadius: 10, marginTop: 8 }} />
+            <div className="row-2" style={{ marginTop: 4 }}>
+              <label className="btn btn-outline btn-sm" style={{ width: '100%', padding: '10px 8px', textTransform: 'none', letterSpacing: 0, cursor: 'pointer', margin: 0 }}>
+                📷 Foto Langsung
+                <input type="file" accept="image/*" capture="environment" onChange={handleFoto} style={{ display: 'none' }} />
+              </label>
+              <label className="btn btn-outline btn-sm" style={{ width: '100%', padding: '10px 8px', textTransform: 'none', letterSpacing: 0, cursor: 'pointer', margin: 0 }}>
+                🖼 Upload Galeri
+                <input type="file" accept="image/*" onChange={handleFoto} style={{ display: 'none' }} />
+              </label>
+            </div>
+            {fotoBase64 ? (
+              <div style={{ marginTop: 8 }}>
+                <img src={fotoBase64} alt="Preview" style={{ width: '100%', maxHeight: 190, objectFit: 'cover', borderRadius: 10 }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+                  <span style={{ fontSize: 11, color: 'var(--ok)', fontWeight: 600 }}>✓ Foto siap diupload</span>
+                  <button type="button" className="btn btn-outline btn-sm" style={{ padding: '4px 8px', fontSize: 10.5 }} onClick={() => setFotoBase64('')}>Hapus</button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 5 }}>Belum ada foto dipilih.</div>
             )}
 
             <div className="gps-box">

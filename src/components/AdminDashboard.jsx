@@ -22,6 +22,7 @@ export default function AdminDashboard({ tab, appData }) {
   const [logPageSize, setLogPageSize] = useState(15);
   const [logSortKey, setLogSortKey] = useState('Timestamp');
   const [logSortDir, setLogSortDir] = useState('desc');
+  const [progressGroupBy, setProgressGroupBy] = useState('kecamatan');
 
   const sampelRows = appData.sampel || [];
   const kunjunganRows = appData.kunjungan || [];
@@ -201,6 +202,145 @@ export default function AdminDashboard({ tab, appData }) {
             )}
           </div>
         </div>
+
+        {(() => {
+          const komoditasRows = appData.komoditas || [];
+          const visitedIds = new Set(
+            kunjunganRows.map((k) => String(k['ID Sampel'] || '').trim()).filter(Boolean)
+          );
+          const profilIds = new Set(
+            profilRows.map((p) => String(p['ID Sampel'] || '').trim()).filter(Boolean)
+          );
+          const komoditasIds = new Set(
+            komoditasRows.map((c) => String(c['ID Sampel'] || '').trim()).filter(Boolean)
+          );
+
+          // Map ID Wilayah -> Kecamatan, PML, PPL from Alokasi
+          const wilayahMap = new Map();
+          alokasiRows.forEach((a) => {
+            const wid = String(a['ID Wilayah'] || '').trim();
+            if (!wid) return;
+            wilayahMap.set(wid, {
+              kecamatan: String(a['Kecamatan'] || 'Tanpa Kecamatan').trim(),
+              pml: String(a['PML'] || 'Tanpa PML').trim(),
+              ppl: String(a['PPL'] || 'Tanpa PPL').trim()
+            });
+          });
+
+          const groupMap = new Map();
+          sampelRows.forEach((s) => {
+            const sid = String(s['ID Sampel'] || '').trim();
+            const wid = String(s['ID Wilayah'] || '').trim();
+            const w = wilayahMap.get(wid) || {};
+            const key =
+              progressGroupBy === 'kecamatan'
+                ? String(s['Kecamatan'] || w.kecamatan || 'Tanpa Kecamatan').trim()
+                : progressGroupBy === 'pml'
+                ? w.pml || 'Tanpa PML'
+                : w.ppl || 'Tanpa PPL';
+
+            if (!groupMap.has(key)) {
+              groupMap.set(key, { name: key, total: 0, kunjungan: 0, profil: 0, komoditas: 0 });
+            }
+            const g = groupMap.get(key);
+            g.total += 1;
+            if (visitedIds.has(sid)) g.kunjungan += 1;
+            if (profilIds.has(sid)) g.profil += 1;
+            if (komoditasIds.has(sid)) g.komoditas += 1;
+          });
+
+          const rows = [...groupMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'id'));
+          const pct = (done, total) => (total ? Math.round((done / total) * 100) : 0);
+
+          const groupLabel =
+            progressGroupBy === 'kecamatan'
+              ? 'Kecamatan'
+              : progressGroupBy === 'pml'
+              ? 'PML'
+              : 'PPL';
+
+          return (
+            <div className="card" style={{ marginTop: 14, marginBottom: 0 }}>
+              <div className="card-head">
+                <div>
+                  <h2>Progress per {groupLabel}</h2>
+                  <p className="card-sub">
+                    Realisasi kunjungan, input profile, dan probing komoditas per {groupLabel.toLowerCase()}
+                  </p>
+                </div>
+                <div className="filter-chips" style={{ marginBottom: 0 }}>
+                  <button
+                    type="button"
+                    className={`chip-btn ${progressGroupBy === 'kecamatan' ? 'active' : ''}`}
+                    onClick={() => setProgressGroupBy('kecamatan')}
+                  >
+                    Kecamatan
+                  </button>
+                  <button
+                    type="button"
+                    className={`chip-btn ${progressGroupBy === 'pml' ? 'active' : ''}`}
+                    onClick={() => setProgressGroupBy('pml')}
+                  >
+                    PML
+                  </button>
+                  <button
+                    type="button"
+                    className={`chip-btn ${progressGroupBy === 'ppl' ? 'active' : ''}`}
+                    onClick={() => setProgressGroupBy('ppl')}
+                  >
+                    PPL
+                  </button>
+                </div>
+              </div>
+
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{groupLabel}</th>
+                      <th>Sampel</th>
+                      <th>Kunjungan</th>
+                      <th>Input Profile</th>
+                      <th>Input Komoditas</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.length === 0 ? (
+                      <tr><td colSpan={5}>Belum ada data sampel.</td></tr>
+                    ) : (
+                      rows.map((r) => {
+                        const pKj = pct(r.kunjungan, r.total);
+                        const pPr = pct(r.profil, r.total);
+                        const pKm = pct(r.komoditas, r.total);
+                        return (
+                          <tr key={r.name}>
+                            <td><strong>{r.name}</strong></td>
+                            <td>{r.total} RT</td>
+                            <td>
+                              <span className={`badge ${pKj >= 100 ? 'badge-ok' : pKj > 0 ? 'badge-warn' : 'badge-muted'}`}>
+                                {r.kunjungan}/{r.total} ({pKj}%)
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`badge ${pPr >= 100 ? 'badge-ok' : pPr > 0 ? 'badge-warn' : 'badge-muted'}`}>
+                                {r.profil}/{r.total} ({pPr}%)
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`badge ${pKm >= 100 ? 'badge-ok' : pKm > 0 ? 'badge-warn' : 'badge-muted'}`}>
+                                {r.komoditas}/{r.total} ({pKm}%)
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
       </section>
     );
   }

@@ -331,9 +331,8 @@ export default function ProfilEditor({
               type="text"
               placeholder="Nama"
               required
-              disabled={readOnly}
+              readOnly
               value={form.namaKrt}
-              onChange={(e) => setField('namaKrt', e.target.value)}
             />
           </div>
           <div className="pf-field">

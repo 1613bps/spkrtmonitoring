@@ -57,17 +57,26 @@ export default function AdminDashboard({ tab, appData }) {
 
   const activePpl = selectedPpl;
 
-  const hierarchyEntries = useMemo(() => {
+  const hierarchyByKecamatan = useMemo(() => {
     const q = norm(searchPml);
-    const map = {};
+    const kecMap = {};
     alokasiRows.forEach((a) => {
+      const kec = String(a['Kecamatan'] || 'Tanpa Kecamatan').trim();
       const pml = String(a['PML'] || 'Tanpa PML').trim();
       const ppl = String(a['PPL'] || 'Tanpa PPL').trim();
-      if (q && !norm(pml).includes(q) && !norm(ppl).includes(q)) return;
-      if (!map[pml]) map[pml] = new Set();
-      map[pml].add(ppl);
+      if (q && !norm(kec).includes(q) && !norm(pml).includes(q) && !norm(ppl).includes(q)) return;
+      if (!kecMap[kec]) kecMap[kec] = {};
+      if (!kecMap[kec][pml]) kecMap[kec][pml] = new Set();
+      kecMap[kec][pml].add(ppl);
     });
-    return Object.entries(map).map(([pml, set]) => [pml, [...set]]);
+    return Object.entries(kecMap)
+      .sort((a, b) => a[0].localeCompare(b[0], 'id'))
+      .map(([kec, pmlObj]) => ({
+        kec,
+        pmls: Object.entries(pmlObj)
+          .sort((a, b) => a[0].localeCompare(b[0], 'id'))
+          .map(([pml, set]) => [pml, [...set].sort((x, y) => x.localeCompare(y, 'id'))])
+      }));
   }, [alokasiRows, searchPml]);
 
   const filteredProfilSamples = useMemo(() => {
@@ -236,8 +245,8 @@ export default function AdminDashboard({ tab, appData }) {
               progressGroupBy === 'kecamatan'
                 ? String(s['Kecamatan'] || w.kecamatan || 'Tanpa Kecamatan').trim()
                 : progressGroupBy === 'pml'
-                ? w.pml || 'Tanpa PML'
-                : w.ppl || 'Tanpa PPL';
+                  ? w.pml || 'Tanpa PML'
+                  : w.ppl || 'Tanpa PPL';
 
             if (!groupMap.has(key)) {
               groupMap.set(key, { name: key, total: 0, kunjungan: 0, profil: 0, komoditas: 0 });
@@ -256,8 +265,8 @@ export default function AdminDashboard({ tab, appData }) {
             progressGroupBy === 'kecamatan'
               ? 'Kecamatan'
               : progressGroupBy === 'pml'
-              ? 'PML'
-              : 'PPL';
+                ? 'PML'
+                : 'PPL';
 
           return (
             <div className="card" style={{ marginTop: 14, marginBottom: 0 }}>
@@ -346,53 +355,72 @@ export default function AdminDashboard({ tab, appData }) {
   }
 
   if (tab === 'admin-hierarchy') {
-    const pmlCount = !searchPml ? uniqueStats.pml : hierarchyEntries.length;
-    const pplCount = !searchPml ? uniqueStats.ppl : hierarchyEntries.reduce((a, [, list]) => a + list.length, 0);
+    const pmlCount = !searchPml
+      ? uniqueStats.pml
+      : new Set(hierarchyByKecamatan.flatMap((k) => k.pmls.map(([pml]) => pml))).size;
+    const pplCount = !searchPml
+      ? uniqueStats.ppl
+      : new Set(hierarchyByKecamatan.flatMap((k) => k.pmls.flatMap(([, list]) => list))).size;
+
     return (
       <section>
         <div className="card">
           <div className="card-head">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h2>Hierarki PML &amp; PPL</h2>
-              <span className="badge">{pmlCount} PML · {pplCount} PPL</span>
+              <h2>Hierarki PML &amp; PPL per Kecamatan</h2>
+              <span className="badge">{hierarchyByKecamatan.length} Kecamatan · {pmlCount} PML · {pplCount} PPL</span>
               <p className="card-sub" style={{ width: '100%' }}>
-                Daftar pengawas lapangan (PML) beserta petugas pencacah (PPL) binaan
+                Daftar pengawas lapangan (PML) beserta petugas pencacah (PPL) binaan dikelompokkan per kecamatan
               </p>
             </div>
             <div className="search-input-wrap">
               <input
                 type="text"
-                placeholder="Cari PML/PPL..."
+                placeholder="Cari kecamatan/PML/PPL..."
                 value={searchPml}
                 onChange={(e) => setSearchPml(e.target.value)}
               />
             </div>
           </div>
-          <div className="pml-grid">
-            {hierarchyEntries.length === 0 ? (
-              <div className="sample-meta">Tidak ada data PML/PPL yang cocok.</div>
-            ) : (
-              hierarchyEntries.map(([pml, list]) => (
-                <div className="pml-box" key={pml}>
-                  <div className="pml-box-head">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-                      <span className="pml-avatar">{getInitials(pml)}</span>
-                      <div style={{ minWidth: 0 }}>
-                        <div className="pml-box-name">{pml}</div>
-                        <div className="pml-box-role">Pengawas Lapangan</div>
-                      </div>
+
+          {hierarchyByKecamatan.length === 0 ? (
+            <div className="sample-meta">Tidak ada data kecamatan/PML/PPL yang cocok.</div>
+          ) : (
+            hierarchyByKecamatan.map(({ kec, pmls }) => {
+              const kecPplCount = new Set(pmls.flatMap(([, list]) => list)).size;
+              return (
+                <div key={kec} style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--primary-dark)' }}>
+                      📍 {kec}
                     </div>
-                    <span className="badge badge-ok">{list.length} PPL</span>
+                    <span className="badge badge-muted">{pmls.length} PML · {kecPplCount} PPL</span>
                   </div>
-                  <div className="ppl-list">
-                    {list.map((name) => (
-                      <div key={name}>◦ {name}</div>
+                  <div className="pml-grid">
+                    {pmls.map(([pml, list]) => (
+                      <div className="pml-box" key={`${kec}-${pml}`}>
+                        <div className="pml-box-head">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                            <span className="pml-avatar">{getInitials(pml)}</span>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="pml-box-name">{pml}</div>
+                              <div className="pml-box-role">Pengawas Lapangan</div>
+                            </div>
+                          </div>
+                          <span className="badge badge-ok">{list.length} PPL</span>
+                        </div>
+                        <div className="ppl-list">
+                          {list.map((name) => (
+                            <div key={name}>◦ {name}</div>
+                          ))}
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </div>
-              ))
-            )}
-          </div>
+              );
+            })
+          )}
         </div>
       </section>
     );
@@ -665,112 +693,112 @@ export default function AdminDashboard({ tab, appData }) {
         </div>
 
         {activePpl && (
-        <div className="card">
-          <div className="card-head">
-            <div>
-              <h2>Keterbandingan Antar Rumah Tangga (1 PPL)</h2>
-              <p className="card-sub">Sel kuning menandakan beda dari mayoritas / rata-rata</p>
+          <div className="card">
+            <div className="card-head">
+              <div>
+                <h2>Keterbandingan Antar Rumah Tangga (1 PPL)</h2>
+                <p className="card-sub">Sel kuning menandakan beda dari mayoritas / rata-rata</p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className={`btn btn-outline btn-sm ${diffOnly ? 'active' : ''}`}
+                  onClick={() => setDiffOnly((v) => !v)}
+                >
+                  {diffOnly ? 'Tampilkan Semua Baris' : 'Hanya Baris Beda'}
+                </button>
+                <span className="badge badge-ok">{filteredProfilSamples.length} RT</span>
+              </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className={`btn btn-outline btn-sm ${diffOnly ? 'active' : ''}`}
-                onClick={() => setDiffOnly((v) => !v)}
-              >
-                {diffOnly ? 'Tampilkan Semua Baris' : 'Hanya Baris Beda'}
-              </button>
-              <span className="badge badge-ok">{filteredProfilSamples.length} RT</span>
-            </div>
-          </div>
-          {filteredProfilSamples.length === 0 ? (
-            <div style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }}>Belum ada rumah tangga terisi untuk PPL ini.</div>
-          ) : (
-            compareBlocks.map((block) => {
-              let blockDiffCount = 0;
-              const rows = block.items
-                .map((spec) => {
-                  const vals = filteredProfilSamples.map(([, p]) => spec.get(p));
-                  const avgNum = spec.type === 'num' ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-                  let summary = '-';
-                  let modeVal = null;
-                  let diffCount = 0;
-                  if (spec.type === 'num') {
-                    summary = avgNum.toFixed(2);
-                    if (vals.length > 1) diffCount = vals.filter((v) => Math.abs(v - avgNum) >= 1.5).length;
-                  } else {
-                    const freq = {};
-                    vals.forEach((v) => { freq[v] = (freq[v] || 0) + 1; });
-                    modeVal = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
-                    summary = `Mayoritas: ${modeVal}`;
-                    if (vals.length > 1) diffCount = vals.filter((v) => v !== modeVal).length;
-                  }
-                  blockDiffCount += diffCount;
-                  if (diffOnly && diffCount === 0) return null;
-                  return { spec, vals, avgNum, modeVal, summary };
-                })
-                .filter(Boolean);
+            {filteredProfilSamples.length === 0 ? (
+              <div style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }}>Belum ada rumah tangga terisi untuk PPL ini.</div>
+            ) : (
+              compareBlocks.map((block) => {
+                let blockDiffCount = 0;
+                const rows = block.items
+                  .map((spec) => {
+                    const vals = filteredProfilSamples.map(([, p]) => spec.get(p));
+                    const avgNum = spec.type === 'num' ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+                    let summary = '-';
+                    let modeVal = null;
+                    let diffCount = 0;
+                    if (spec.type === 'num') {
+                      summary = avgNum.toFixed(2);
+                      if (vals.length > 1) diffCount = vals.filter((v) => Math.abs(v - avgNum) >= 1.5).length;
+                    } else {
+                      const freq = {};
+                      vals.forEach((v) => { freq[v] = (freq[v] || 0) + 1; });
+                      modeVal = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
+                      summary = `Mayoritas: ${modeVal}`;
+                      if (vals.length > 1) diffCount = vals.filter((v) => v !== modeVal).length;
+                    }
+                    blockDiffCount += diffCount;
+                    if (diffOnly && diffCount === 0) return null;
+                    return { spec, vals, avgNum, modeVal, summary };
+                  })
+                  .filter(Boolean);
 
-              if (!rows.length) return null;
+                if (!rows.length) return null;
 
-              return (
-                <div key={block.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 12 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)' }}>{block.title}</div>
-                    <span className={`badge ${blockDiffCount > 0 ? 'badge-warn' : 'badge-muted'}`}>
-                      {blockDiffCount > 0 ? `${blockDiffCount} sel beda` : 'Seragam'}
-                    </span>
-                  </div>
-                  <div className="table-wrap">
-                    <table
-                      className="compare-block-table"
-                      style={{ width: colTotalWidth, minWidth: colTotalWidth }}
-                    >
-                      <colgroup>
-                        <col style={{ width: 230 }} />
-                        {filteredProfilSamples.map(([sid]) => (
-                          <col key={sid} style={{ width: 140 }} />
-                        ))}
-                        <col style={{ width: 170 }} />
-                      </colgroup>
-                      <thead>
-                        <tr>
-                          <th>Indikator</th>
-                          {filteredProfilSamples.map(([sid, p]) => (
-                            <th key={sid} title={`${sid} - ${p['Nama Kepala Rumah Tangga'] || '-'}`}>
-                              <div>{sid}</div>
-                              <div style={{ fontWeight: 500, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {p['Nama Kepala Rumah Tangga'] || '-'}
-                              </div>
-                            </th>
+                return (
+                  <div key={block.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)' }}>{block.title}</div>
+                      <span className={`badge ${blockDiffCount > 0 ? 'badge-warn' : 'badge-muted'}`}>
+                        {blockDiffCount > 0 ? `${blockDiffCount} sel beda` : 'Seragam'}
+                      </span>
+                    </div>
+                    <div className="table-wrap">
+                      <table
+                        className="compare-block-table"
+                        style={{ width: colTotalWidth, minWidth: colTotalWidth }}
+                      >
+                        <colgroup>
+                          <col style={{ width: 230 }} />
+                          {filteredProfilSamples.map(([sid]) => (
+                            <col key={sid} style={{ width: 140 }} />
                           ))}
-                          <th>Rata-rata / Mode</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map(({ spec, vals, avgNum, modeVal, summary }) => (
-                          <tr key={spec.label}>
-                            <td title={spec.label}><strong>{spec.label}</strong></td>
-                            {vals.map((v, idx) => {
-                              const isDiff =
-                                vals.length > 1 &&
-                                (spec.type === 'num' ? Math.abs(v - avgNum) >= 1.5 : v !== modeVal);
-                              return (
-                                <td key={idx} className={isDiff ? 'dt-diff-cell' : ''} title={String(v)}>
-                                  {v}
-                                </td>
-                              );
-                            })}
-                            <td title={summary}><span className="badge badge-muted">{summary}</span></td>
+                          <col style={{ width: 170 }} />
+                        </colgroup>
+                        <thead>
+                          <tr>
+                            <th>Indikator</th>
+                            {filteredProfilSamples.map(([sid, p]) => (
+                              <th key={sid} title={`${sid} - ${p['Nama Kepala Rumah Tangga'] || '-'}`}>
+                                <div>{sid}</div>
+                                <div style={{ fontWeight: 500, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {p['Nama Kepala Rumah Tangga'] || '-'}
+                                </div>
+                              </th>
+                            ))}
+                            <th>Rata-rata / Mode</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {rows.map(({ spec, vals, avgNum, modeVal, summary }) => (
+                            <tr key={spec.label}>
+                              <td title={spec.label}><strong>{spec.label}</strong></td>
+                              {vals.map((v, idx) => {
+                                const isDiff =
+                                  vals.length > 1 &&
+                                  (spec.type === 'num' ? Math.abs(v - avgNum) >= 1.5 : v !== modeVal);
+                                return (
+                                  <td key={idx} className={isDiff ? 'dt-diff-cell' : ''} title={String(v)}>
+                                    {v}
+                                  </td>
+                                );
+                              })}
+                              <td title={summary}><span className="badge badge-muted">{summary}</span></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                </div>
-              );
-            })
-          )}
-        </div>
+                );
+              })
+            )}
+          </div>
         )}
       </section>
     );

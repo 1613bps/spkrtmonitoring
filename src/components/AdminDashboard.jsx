@@ -276,73 +276,124 @@ export default function AdminDashboard({ tab, appData }) {
       get: (p) => pickField(p, keys, '-')
     });
 
-    const compareRows = [
-      // 1. Identitas Responden
-      catSpec('SLS / Alamat', ['SLS / Alamat', 'SLS', 'Alamat']),
-      catSpec('NKS', ['NKS']),
-      // 2. Anggota Rumah Tangga (Blok IV)
-      { label: 'Total ART (Blok IV)', type: 'num', get: (p) => STEPPERS_SUM(p) },
-      numSpec('Bayi 0–2 Th', 'Bayi 0-2 Th'),
-      numSpec('Balita 3–5 Th (PAUD/TK)', 'Balita 3-5 Th (PAUD/TK)'),
-      numSpec('Anak SD', 'Anak SD'),
-      numSpec('Anak SMP/SMA', 'Anak SMP/SMA'),
-      numSpec('Kuliah (D1/S1+)', 'Kuliah (Diploma/S1 ke atas)'),
-      numSpec('Perempuan >10 Th', 'Perempuan >10 Th'),
-      numSpec('Laki-laki Dewasa 15–59 Th', 'Laki-laki Dewasa 15-59 Th'),
-      numSpec('Lansia 60+ Th', 'Lansia 60+ Th'),
-      // 3. Pekerjaan & ART
-      boolSpec('Ada yang Bekerja', ['Ada yang Bekerja']),
-      boolSpec('Buruh / Karyawan', ['Buruh/Karyawan', 'Bekerja sebagai Buruh/Karyawan']),
-      boolSpec('Pengusaha', ['Pengusaha', 'Bekerja sebagai Pengusaha']),
-      boolSpec('ART/Sopir/Satpam Makan di Rumah', ['ART/Sopir/Satpam Makan di Rumah']),
-      // 4. Sarana Angkutan
-      boolSpec('Kendaraan Pribadi', ['Kendaraan Pribadi', 'Kendaraan pribadi', 'Angkutan Pribadi']),
-      boolSpec('Angkutan Umum/Ojek/Berbayar', ['Angkutan Umum/Ojek/Berbayar', 'Angkutan umum/ojek/berbayar']),
-      boolSpec('Pesan Angkutan via Internet', ['Pesan Angkutan via Internet', 'Pesan angkutan via internet']),
-      // 5. Tempat Tinggal (Blok V No. 1–7)
-      catSpec('Status Rumah', ['Status Rumah', 'Status Kepemilikan Rumah', 'Status Tempat Tinggal']),
-      catSpec('Lantai', ['Lantai', 'Jenis Lantai']),
-      boolSpec('Atap Bukan Beton/Genteng', ['Atap Bukan Beton/Genteng', 'Atap bukan beton/genteng']),
-      boolSpec('Dinding Bukan Tembok', ['Dinding Bukan Tembok', 'Dinding bukan tembok']),
-      boolSpec('Tanah Hak Milik/HGB/Hak Pakai', ['Tanah Hak Milik/HGB/Hak Pakai', 'Tanah hak milik/HGB/hak pakai']),
-      boolSpec('Bangunan Campuran (Ada Usaha)', ['Bangunan Campuran (Ada Usaha)', 'Bangunan campuran (ada usaha)']),
-      boolSpec('Luas >= 100 m2', ['Luas 100 m2 atau Lebih', 'Luas 100 m2 atau lebih', 'Luas >= 100 m2']),
-      // 6. Air & Energi (Blok V No. 8–9)
-      boolSpec('Air Kemasan / Isi Ulang', ['Air Kemasan/Isi Ulang', 'Air kemasan/isi ulang', 'Air Minum Kemasan/Isi Ulang']),
-      boolSpec('Leding / PDAM', ['Leding/PDAM']),
-      boolSpec('Sumur / Sumur Bor / Mata Air', ['Sumur/Sumur Bor/Mata Air', 'Sumur/sumur bor/mata air']),
-      boolSpec('Air Hujan / Permukaan', ['Air Hujan/Permukaan', 'Air hujan/permukaan']),
-      boolSpec('Air Membeli / Langganan', ['Air Membeli/Langganan', 'Air membeli/langganan']),
-      catSpec('Sumber Listrik', ['Sumber Listrik', 'Listrik']),
-      catSpec('BBM Memasak', ['BBM Memasak', 'BBM', 'Bahan Bakar Memasak']),
-      // 7. Aset & Layanan Digital
-      boolSpec('Mobil', ['Mobil', 'Aset: Mobil']),
-      boolSpec('Sepeda Motor', ['Sepeda Motor', 'Aset: Sepeda Motor']),
-      boolSpec('Perahu / Kapal Motor', ['Perahu/Kapal Motor', 'Perahu/kapal motor', 'Aset: Perahu/Kapal Motor']),
-      boolSpec('Sepeda', ['Sepeda', 'Aset: Sepeda']),
-      boolSpec('AC', ['AC', 'Aset: AC']),
-      boolSpec('Lemari Es', ['Lemari Es', 'Kulkas', 'Aset: Lemari Es']),
-      boolSpec('Telepon Seluler', ['Telepon Seluler', 'HP', 'Aset: Telepon Seluler']),
-      boolSpec('TV Berbayar', ['TV Berbayar', 'Aset: TV Berbayar']),
-      boolSpec('Internet', ['Internet', 'Aset: Internet']),
-      boolSpec('Layanan Digital Berbayar', ['Layanan Digital Berbayar', 'Aset: Layanan Digital Berbayar']),
-      // 8. Kesehatan & Transaksi Digital
-      boolSpec('Perjalanan Bukan Sekolah/Kerja', ['Perjalanan Bukan Sekolah/Kerja', 'Perjalanan bukan sekolah/kerja']),
-      boolSpec('Keluhan Kesehatan', ['Keluhan Kesehatan', 'Keluhan kesehatan']),
-      boolSpec('Berobat', ['Berobat']),
-      catSpec('Jaminan Kesehatan', ['Jaminan Kesehatan', 'Jaminan']),
-      boolSpec('Belanja Online', ['Belanja Online', 'Belanja online']),
-      boolSpec('Pembayaran Digital', ['Pembayaran Digital']),
-      // 9. Ringkasan Probing Komoditas
+    const compareBlocks = [
       {
-        label: 'BL/BLp/S (Ada)',
-        type: 'num',
-        get: (p) => getLatestKomoditasGroupRows(appData.komoditas, p['ID Sampel'], 'bl').filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length
+        id: 'identitas',
+        title: '1. Identitas Responden',
+        items: [
+          catSpec('SLS / Alamat', ['SLS / Alamat', 'SLS', 'Alamat']),
+          catSpec('NKS', ['NKS'])
+        ]
       },
       {
-        label: 'HR/HRp/LK (Ada)',
-        type: 'num',
-        get: (p) => getLatestKomoditasGroupRows(appData.komoditas, p['ID Sampel'], 'hr').filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length
+        id: 'blok4',
+        title: '2. Anggota Rumah Tangga (Blok IV)',
+        items: [
+          { label: 'Total ART (Blok IV)', type: 'num', get: (p) => STEPPERS_SUM(p) },
+          numSpec('Bayi 0–2 Th', 'Bayi 0-2 Th'),
+          numSpec('Balita 3–5 Th (PAUD/TK)', 'Balita 3-5 Th (PAUD/TK)'),
+          numSpec('Anak SD', 'Anak SD'),
+          numSpec('Anak SMP/SMA', 'Anak SMP/SMA'),
+          numSpec('Kuliah (D1/S1+)', 'Kuliah (Diploma/S1 ke atas)'),
+          numSpec('Perempuan >10 Th', 'Perempuan >10 Th'),
+          numSpec('Laki-laki Dewasa 15–59 Th', 'Laki-laki Dewasa 15-59 Th'),
+          numSpec('Lansia 60+ Th', 'Lansia 60+ Th')
+        ]
+      },
+      {
+        id: 'pekerjaan',
+        title: '3. Pekerjaan dan ART',
+        items: [
+          boolSpec('Ada yang Bekerja', ['Ada yang Bekerja']),
+          boolSpec('Bekerja sebagai Buruh/Karyawan', ['Buruh/Karyawan', 'Bekerja sebagai Buruh/Karyawan']),
+          boolSpec('Bekerja sebagai Pengusaha', ['Pengusaha', 'Bekerja sebagai Pengusaha']),
+          boolSpec('ART/Sopir/Satpam Makan di Rumah (IV.3)', ['ART/Sopir/Satpam Makan di Rumah'])
+        ]
+      },
+      {
+        id: 'angkutan',
+        title: '4. Sarana Angkutan Sekolah/Kerja (Kolom 10 dan 14)',
+        items: [
+          boolSpec('Kendaraan Pribadi', ['Kendaraan Pribadi', 'Kendaraan pribadi', 'Angkutan Pribadi']),
+          boolSpec('Kendaraan Umum/Ojek/Berbayar', ['Angkutan Umum/Ojek/Berbayar', 'Angkutan umum/ojek/berbayar']),
+          boolSpec('Pesan Angkutan Lewat Internet', ['Pesan Angkutan via Internet', 'Pesan angkutan via internet'])
+        ]
+      },
+      {
+        id: 'rumah',
+        title: '5. Tempat Tinggal (Blok V No. 1–7)',
+        items: [
+          catSpec('Status Tempat Tinggal', ['Status Rumah', 'Status Kepemilikan Rumah', 'Status Tempat Tinggal']),
+          catSpec('Lantai', ['Lantai', 'Jenis Lantai']),
+          boolSpec('Atap Bukan Beton/Genteng', ['Atap Bukan Beton/Genteng', 'Atap bukan beton/genteng']),
+          boolSpec('Dinding Bukan Tembok', ['Dinding Bukan Tembok', 'Dinding bukan tembok']),
+          boolSpec('Tanah Hak Milik/HGB/Hak Pakai', ['Tanah Hak Milik/HGB/Hak Pakai', 'Tanah hak milik/HGB/hak pakai']),
+          boolSpec('Bangunan Campuran (Ada Usaha)', ['Bangunan Campuran (Ada Usaha)', 'Bangunan campuran (ada usaha)']),
+          boolSpec('Luas 100 m2 atau Lebih', ['Luas 100 m2 atau Lebih', 'Luas 100 m2 atau lebih', 'Luas >= 100 m2'])
+        ]
+      },
+      {
+        id: 'air',
+        title: '6. Air (Blok V No. 8–9)',
+        items: [
+          boolSpec('Air Minum Kemasan/Isi Ulang', ['Air Kemasan/Isi Ulang', 'Air kemasan/isi ulang', 'Air Minum Kemasan/Isi Ulang']),
+          boolSpec('Leding / PDAM', ['Leding/PDAM']),
+          boolSpec('Sumur / Sumur Bor / Mata Air', ['Sumur/Sumur Bor/Mata Air', 'Sumur/sumur bor/mata air']),
+          boolSpec('Air Hujan / Permukaan', ['Air Hujan/Permukaan', 'Air hujan/permukaan']),
+          boolSpec('Air Membeli / Langganan', ['Air Membeli/Langganan', 'Air membeli/langganan'])
+        ]
+      },
+      {
+        id: 'energi',
+        title: '7. Listrik dan Masak (Blok V No. 10–11)',
+        items: [
+          catSpec('Listrik', ['Sumber Listrik', 'Listrik']),
+          catSpec('Bahan Bakar Memasak', ['BBM Memasak', 'BBM', 'Bahan Bakar Memasak'])
+        ]
+      },
+      {
+        id: 'barang',
+        title: '8. Barang Dimiliki (Blok V No. 12)',
+        items: [
+          boolSpec('Mobil', ['Mobil', 'Aset: Mobil']),
+          boolSpec('Sepeda Motor', ['Sepeda Motor', 'Aset: Sepeda Motor']),
+          boolSpec('Perahu / Kapal Motor', ['Perahu/Kapal Motor', 'Perahu/kapal motor', 'Aset: Perahu/Kapal Motor']),
+          boolSpec('Sepeda', ['Sepeda', 'Aset: Sepeda']),
+          boolSpec('AC', ['AC', 'Aset: AC']),
+          boolSpec('Lemari Es', ['Lemari Es', 'Kulkas', 'Aset: Lemari Es']),
+          boolSpec('Telepon Seluler', ['Telepon Seluler', 'HP', 'Aset: Telepon Seluler']),
+          boolSpec('TV Berbayar', ['TV Berbayar', 'Aset: TV Berbayar']),
+          boolSpec('Internet', ['Internet', 'Aset: Internet']),
+          boolSpec('Layanan Digital Berbayar', ['Layanan Digital Berbayar', 'Aset: Layanan Digital Berbayar'])
+        ]
+      },
+      {
+        id: 'kejadian',
+        title: '9. Kejadian dalam Periode Survei (Blok V No. 13–17)',
+        items: [
+          boolSpec('Perjalanan Bukan Sekolah/Kerja', ['Perjalanan Bukan Sekolah/Kerja', 'Perjalanan bukan sekolah/kerja']),
+          boolSpec('Keluhan Kesehatan', ['Keluhan Kesehatan', 'Keluhan kesehatan']),
+          boolSpec('Berobat', ['Berobat']),
+          catSpec('Jaminan Kesehatan', ['Jaminan Kesehatan', 'Jaminan']),
+          boolSpec('Belanja Online', ['Belanja Online', 'Belanja online']),
+          boolSpec('Pembayaran Digital', ['Pembayaran Digital'])
+        ]
+      },
+      {
+        id: 'probing',
+        title: '10. Ringkasan Probing Komoditas',
+        items: [
+          {
+            label: 'BL/BLp/S (Ada)',
+            type: 'num',
+            get: (p) => getLatestKomoditasGroupRows(appData.komoditas, p['ID Sampel'], 'bl').filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length
+          },
+          {
+            label: 'HR/HRp/LK (Ada)',
+            type: 'num',
+            get: (p) => getLatestKomoditasGroupRows(appData.komoditas, p['ID Sampel'], 'hr').filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length
+          }
+        ]
       }
     ];
 
@@ -451,62 +502,82 @@ export default function AdminDashboard({ tab, appData }) {
               <span className="badge badge-ok">{filteredProfilSamples.length} RT</span>
             </div>
           </div>
-          <div className="table-wrap">
-            {filteredProfilSamples.length === 0 ? (
-              <div style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }}>Belum ada rumah tangga terisi untuk PPL ini.</div>
-            ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Indikator</th>
-                    {filteredProfilSamples.map(([sid, p]) => (
-                      <th key={sid}>
-                        <div>{sid}</div>
-                        <div style={{ fontWeight: 500, color: 'var(--muted)' }}>{p['Nama Kepala Rumah Tangga'] || '-'}</div>
-                      </th>
-                    ))}
-                    <th>Rata-rata / Mode</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {compareRows.map((spec) => {
-                    const vals = filteredProfilSamples.map(([, p]) => spec.get(p));
-                    const avgNum = spec.type === 'num' ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-                    let summary = '-';
-                    let modeVal = null;
-                    let diffCount = 0;
-                    if (spec.type === 'num') {
-                      summary = avgNum.toFixed(2);
-                      if (vals.length > 1) diffCount = vals.filter((v) => Math.abs(v - avgNum) >= 1.5).length;
-                    } else {
-                      const freq = {};
-                      vals.forEach((v) => { freq[v] = (freq[v] || 0) + 1; });
-                      modeVal = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
-                      summary = `Mayoritas: ${modeVal}`;
-                      if (vals.length > 1) diffCount = vals.filter((v) => v !== modeVal).length;
-                    }
-                    if (diffOnly && diffCount === 0) return null;
-                    return (
-                      <tr key={spec.label}>
-                        <td><strong>{spec.label}</strong></td>
-                        {vals.map((v, idx) => {
-                          const isDiff =
-                            vals.length > 1 &&
-                            (spec.type === 'num' ? Math.abs(v - avgNum) >= 1.5 : v !== modeVal);
-                          return (
-                            <td key={idx} className={isDiff ? 'dt-diff-cell' : ''}>
-                              {v}
-                            </td>
-                          );
-                        })}
-                        <td><span className="badge badge-muted">{summary}</span></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
+          {filteredProfilSamples.length === 0 ? (
+            <div style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }}>Belum ada rumah tangga terisi untuk PPL ini.</div>
+          ) : (
+            compareBlocks.map((block) => {
+              let blockDiffCount = 0;
+              const rows = block.items
+                .map((spec) => {
+                  const vals = filteredProfilSamples.map(([, p]) => spec.get(p));
+                  const avgNum = spec.type === 'num' ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+                  let summary = '-';
+                  let modeVal = null;
+                  let diffCount = 0;
+                  if (spec.type === 'num') {
+                    summary = avgNum.toFixed(2);
+                    if (vals.length > 1) diffCount = vals.filter((v) => Math.abs(v - avgNum) >= 1.5).length;
+                  } else {
+                    const freq = {};
+                    vals.forEach((v) => { freq[v] = (freq[v] || 0) + 1; });
+                    modeVal = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
+                    summary = `Mayoritas: ${modeVal}`;
+                    if (vals.length > 1) diffCount = vals.filter((v) => v !== modeVal).length;
+                  }
+                  blockDiffCount += diffCount;
+                  if (diffOnly && diffCount === 0) return null;
+                  return { spec, vals, avgNum, modeVal, summary };
+                })
+                .filter(Boolean);
+
+              if (!rows.length) return null;
+
+              return (
+                <div key={block.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)' }}>{block.title}</div>
+                    <span className={`badge ${blockDiffCount > 0 ? 'badge-warn' : 'badge-muted'}`}>
+                      {blockDiffCount > 0 ? `${blockDiffCount} sel beda` : 'Seragam'}
+                    </span>
+                  </div>
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Indikator</th>
+                          {filteredProfilSamples.map(([sid, p]) => (
+                            <th key={sid}>
+                              <div>{sid}</div>
+                              <div style={{ fontWeight: 500, color: 'var(--muted)' }}>{p['Nama Kepala Rumah Tangga'] || '-'}</div>
+                            </th>
+                          ))}
+                          <th>Rata-rata / Mode</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map(({ spec, vals, avgNum, modeVal, summary }) => (
+                          <tr key={spec.label}>
+                            <td><strong>{spec.label}</strong></td>
+                            {vals.map((v, idx) => {
+                              const isDiff =
+                                vals.length > 1 &&
+                                (spec.type === 'num' ? Math.abs(v - avgNum) >= 1.5 : v !== modeVal);
+                              return (
+                                <td key={idx} className={isDiff ? 'dt-diff-cell' : ''}>
+                                  {v}
+                                </td>
+                              );
+                            })}
+                            <td><span className="badge badge-muted">{summary}</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
 
         <div className="card">

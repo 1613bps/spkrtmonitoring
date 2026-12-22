@@ -6,6 +6,7 @@ import PmlView from './components/PmlView';
 import PplView from './components/PplView';
 import ProfilEditor from './components/ProfilEditor';
 import { STORAGE_KEYS, getInitials, norm } from './utils/helpers';
+import { flushOfflineQueue, getQueueCount } from './utils/offlineQueue';
 
 const ADMIN_NAV = [
   { tab: 'admin-overview', icon: '▦', label: 'Dashboard', title: 'Ringkasan Dashboard' },
@@ -42,6 +43,8 @@ export default function App() {
   const [editorState, setEditorState] = useState(null); // { sampleId, readOnly }
   const [loading, setLoadingState] = useState({ show: false, text: 'Memuat data...' });
   const [syncing, setSyncing] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const [pendingCount, setPendingCount] = useState(() => getQueueCount());
   const [toastMsg, setToastMsg] = useState('');
 
   const getDataCacheKey = (u) =>
@@ -113,6 +116,40 @@ export default function App() {
     if (hasCache) setLoading(false);
     loadData(user, hasCache, hasCache);
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleFlushQueue = useCallback(async () => {
+    const countBefore = getQueueCount();
+    if (!countBefore || !navigator.onLine) return;
+    setSyncing(true);
+    try {
+      const { sent, remaining } = await flushOfflineQueue(api);
+      setPendingCount(remaining);
+      if (sent > 0) {
+        toast(`${sent} data offline berhasil disinkronkan!`);
+        if (user) loadData(user, true, true);
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }, [user, toast, loadData]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      handleFlushQueue();
+    };
+    const onOffline = () => setIsOnline(false);
+    const onQueueChange = () => setPendingCount(getQueueCount());
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('spkrt-queue-change', onQueueChange);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('spkrt-queue-change', onQueueChange);
+    };
+  }, [handleFlushQueue]);
 
   function handleLogout() {
     localStorage.removeItem(STORAGE_KEYS.USER);
@@ -214,6 +251,32 @@ export default function App() {
             </div>
 
             <div className="content">
+              {(!isOnline || pendingCount > 0) && (
+                <div
+                  className="card"
+                  style={{
+                    background: isOnline ? 'var(--warn-soft)' : '#fde8e6',
+                    borderColor: isOnline ? '#f3dfb8' : '#f6c9c5',
+                    padding: '10px 13px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    flexWrap: 'wrap'
+                  }}
+                >
+                  <div style={{ fontSize: 12, fontWeight: 700, color: isOnline ? 'var(--warn)' : 'var(--danger)' }}>
+                    {!isOnline
+                      ? '⚠ Sedang offline — data yang disimpan akan masuk antrean lokal.'
+                      : `⏳ ${pendingCount} data menunggu sinkronisasi ke server.`}
+                  </div>
+                  {isOnline && pendingCount > 0 && (
+                    <button type="button" className="btn btn-outline btn-sm" onClick={handleFlushQueue}>
+                      {syncing ? '↻ Mengirim...' : '↻ Kirim Ulang'}
+                    </button>
+                  )}
+                </div>
+              )}
               {editorState ? (
                 <ProfilEditor
                   sampleId={editorState.sampleId}

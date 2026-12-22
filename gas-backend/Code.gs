@@ -102,15 +102,29 @@ function getSS() {
   return SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
 }
 
+const SPKRT_DATA_VER_KEY = 'spkrt_data_ver';
+
+function getDataVersion() {
+  try {
+    return CacheService.getScriptCache().get(SPKRT_DATA_VER_KEY) || '1';
+  } catch (e) {
+    return '1';
+  }
+}
+
 function getCacheKeyForUser(user) {
   const role = String((user && user.role) || 'guest').trim().toUpperCase();
   const email = String((user && user.email) || 'all').trim().toLowerCase();
-  return role === 'ADMIN' ? `${SPKRT_CACHE_PREFIX}ADMIN` : `${SPKRT_CACHE_PREFIX}${role}_${email}`;
+  const ver = getDataVersion();
+  return role === 'ADMIN'
+    ? `${SPKRT_CACHE_PREFIX}v${ver}_ADMIN`
+    : `${SPKRT_CACHE_PREFIX}v${ver}_${role}_${email}`;
 }
 
 function invalidateInitialDataCache() {
   try {
-    CacheService.getScriptCache().remove(`${SPKRT_CACHE_PREFIX}ADMIN`);
+    // Naikkan versi cache sehingga cache Admin, PML, dan PPL otomatis ikut ter-reset semua
+    CacheService.getScriptCache().put(SPKRT_DATA_VER_KEY, String(Date.now()), SPKRT_CACHE_TTL_SEC * 6);
   } catch (e) {}
 }
 

@@ -18,7 +18,10 @@ export default function AdminDashboard({ tab, appData }) {
   const [logStatus, setLogStatus] = useState('all');
   const [selectedPpl, setSelectedPpl] = useState('');
   const [diffOnly, setDiffOnly] = useState(false);
-  const [commodityDiffOnly, setCommodityDiffOnly] = useState(false);
+  const [logPage, setLogPage] = useState(1);
+  const [logPageSize, setLogPageSize] = useState(15);
+  const [logSortKey, setLogSortKey] = useState('Timestamp');
+  const [logSortDir, setLogSortDir] = useState('desc');
 
   const sampelRows = appData.sampel || [];
   const kunjunganRows = appData.kunjungan || [];
@@ -409,6 +412,54 @@ export default function AdminDashboard({ tab, appData }) {
 
     const colTotalWidth = 230 + filteredProfilSamples.length * 140 + 170;
 
+    const getModeSummary = (rows, getter) => {
+      if (!rows.length) return { value: '-', count: 0, pct: 0 };
+      const freq = {};
+      rows.forEach((r) => {
+        const v = String(getter(r) ?? '-');
+        freq[v] = (freq[v] || 0) + 1;
+      });
+      const [topVal, topCount] = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+      return { value: topVal, count: topCount, pct: Math.round((topCount / rows.length) * 100) };
+    };
+
+    const probingStats = (() => {
+      const calc = (group) => {
+        if (!filteredProfilSamples.length) return { avgAda: '0.0', avgTotal: '0.0', avgPct: 0 };
+        let sumAda = 0;
+        let sumTotal = 0;
+        let sumPct = 0;
+        filteredProfilSamples.forEach(([sid]) => {
+          const rows = getLatestKomoditasGroupRows(appData.komoditas, sid, group);
+          const ada = rows.filter((c) => normProbeStatus(c['Status Probing']) === 'Ada').length;
+          sumAda += ada;
+          sumTotal += rows.length;
+          sumPct += rows.length ? (ada / rows.length) * 100 : 0;
+        });
+        const len = filteredProfilSamples.length;
+        return {
+          avgAda: (sumAda / len).toFixed(1),
+          avgTotal: (sumTotal / len).toFixed(1),
+          avgPct: Math.round(sumPct / len)
+        };
+      };
+      return { bl: calc('bl'), hr: calc('hr') };
+    })();
+
+    const blockModeItems = [
+      { block: 'Pekerjaan & ART', label: 'Ada yang Bekerja', ...getModeSummary(pplRows, (p) => (isYa(p['Ada yang Bekerja']) ? 'Ya' : 'Tidak')) },
+      { block: 'Angkutan', label: 'Kendaraan Pribadi', ...getModeSummary(pplRows, (p) => (isYa(pickField(p, ['Kendaraan Pribadi', 'Angkutan Pribadi'], 'Tidak')) ? 'Ya' : 'Tidak')) },
+      { block: 'Tempat Tinggal', label: 'Status Tempat Tinggal', ...getModeSummary(pplRows, (p) => pickField(p, ['Status Rumah', 'Status Tempat Tinggal'])) },
+      { block: 'Tempat Tinggal', label: 'Jenis Lantai', ...getModeSummary(pplRows, (p) => pickField(p, ['Lantai', 'Jenis Lantai'])) },
+      { block: 'Air', label: 'Air Kemasan / Isi Ulang', ...getModeSummary(pplRows, (p) => (isYa(pickField(p, ['Air Kemasan/Isi Ulang', 'Air Minum Kemasan/Isi Ulang'], 'Tidak')) ? 'Ya' : 'Tidak')) },
+      { block: 'Listrik & Masak', label: 'Sumber Listrik', ...getModeSummary(pplRows, (p) => pickField(p, ['Sumber Listrik', 'Listrik'])) },
+      { block: 'Listrik & Masak', label: 'Bahan Bakar Memasak', ...getModeSummary(pplRows, (p) => pickField(p, ['BBM Memasak', 'Bahan Bakar Memasak'])) },
+      { block: 'Barang Dimiliki', label: 'Sepeda Motor', ...getModeSummary(pplRows, (p) => (isYa(pickField(p, ['Sepeda Motor', 'Aset: Sepeda Motor'], 'Tidak')) ? 'Ya' : 'Tidak')) },
+      { block: 'Barang Dimiliki', label: 'Internet', ...getModeSummary(pplRows, (p) => (isYa(pickField(p, ['Internet', 'Aset: Internet'], 'Tidak')) ? 'Ya' : 'Tidak')) },
+      { block: 'Kejadian Survei', label: 'Jaminan Kesehatan', ...getModeSummary(pplRows, (p) => pickField(p, ['Jaminan Kesehatan', 'Jaminan'])) },
+      { block: 'Kejadian Survei', label: 'Pembayaran Digital', ...getModeSummary(pplRows, (p) => (isYa(pickField(p, ['Pembayaran Digital'], 'Tidak')) ? 'Ya' : 'Tidak')) }
+    ];
+
     return (
       <section>
         <div className="card">
@@ -434,7 +485,7 @@ export default function AdminDashboard({ tab, appData }) {
             </div>
           </div>
 
-          <div className="sub-section-label">Rata-Rata Anggota Rumah Tangga</div>
+          <div className="sub-section-label">Rata-Rata Anggota Rumah Tangga (Blok IV)</div>
           <div className="avg-grid">
             {avgSpecs.map((spec) => {
               const sum = pplRows.reduce((acc, r) => acc + toNum(r[spec.key]), 0);
@@ -447,23 +498,33 @@ export default function AdminDashboard({ tab, appData }) {
             })}
           </div>
 
-          <div className="sub-section-label" style={{ marginTop: 18 }}>Ringkasan Karakteristik &amp; Aset (% Ya)</div>
+          <div className="sub-section-label" style={{ marginTop: 18 }}>Yang Paling Banyak per Blok (Modus)</div>
           <div className="asset-grid">
-            {assetSpecs.map((spec) => {
-              const cnt = pplRows.filter((r) => isYa(r[spec.key])).length;
-              const pct = n ? Math.round((cnt / n) * 100) : 0;
-              const cls = pct >= 70 ? '' : ' mid';
-              return (
-                <div className="asset-card" key={spec.key}>
-                  <div className="asset-top">
-                    <span className={`asset-pct${cls}`}>{pct}%</span>
-                    <span className="asset-cnt">{cnt}/{n}</span>
-                  </div>
-                  <div className="asset-track"><div className={`asset-fill${cls}`} style={{ width: `${pct}%` }} /></div>
-                  <div className="asset-lbl">{spec.label}</div>
+            {blockModeItems.map((it) => (
+              <div className="asset-card" key={`${it.block}-${it.label}`}>
+                <div className="asset-top">
+                  <span className="asset-lbl" style={{ fontWeight: 700, color: 'var(--text)' }}>{it.label}</span>
+                  <span className="asset-cnt">{it.pct}%</span>
                 </div>
-              );
-            })}
+                <div className="asset-track">
+                  <div className={`asset-fill${it.pct >= 70 ? '' : ' mid'}`} style={{ width: `${it.pct}%` }} />
+                </div>
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--primary-dark)' }}>{it.value}</div>
+                <div className="asset-lbl" style={{ fontSize: 10 }}>{it.block} • {it.count}/{n} RT</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="sub-section-label" style={{ marginTop: 18 }}>Rata-Rata Probing Komoditas</div>
+          <div className="kpi-2">
+            <div className="avg-card">
+              <div className="avg-val">{probingStats.bl.avgAda}/{probingStats.bl.avgTotal} <span style={{ fontSize: 14, color: 'var(--ok)' }}>({probingStats.bl.avgPct}%)</span></div>
+              <div className="avg-lbl">Rata-rata BL/BLp/S (Ada) per RT</div>
+            </div>
+            <div className="avg-card">
+              <div className="avg-val">{probingStats.hr.avgAda}/{probingStats.hr.avgTotal} <span style={{ fontSize: 14, color: 'var(--warn)' }}>({probingStats.hr.avgPct}%)</span></div>
+              <div className="avg-lbl">Rata-rata HR/HRp/LK (Ada) per RT</div>
+            </div>
           </div>
         </div>
 
@@ -577,19 +638,40 @@ export default function AdminDashboard({ tab, appData }) {
     );
   }
 
-  // admin-kunjungan
+  // admin-kunjungan (DataTable)
   const total = kunjunganRows.length;
   const earlyCount = kunjunganRows.filter((k) => norm(k['Status Jadwal']).includes('lebih awal')).length;
   const onTimeCount = kunjunganRows.filter((k) => norm(k['Status Jadwal']).includes('tepat waktu')).length;
   const q = norm(searchKj);
-  const filteredKj = kunjunganRows.filter((k) => {
-    const st = norm(k['Status Jadwal']);
-    if (logStatus === 'lebih awal' && !st.includes('lebih awal')) return false;
-    if (logStatus === 'tepat waktu' && !st.includes('tepat waktu')) return false;
-    if (q && !JSON.stringify(k).toLowerCase().includes(q)) return false;
-    return true;
-  });
+  const filteredKj = kunjunganRows
+    .filter((k) => {
+      const st = norm(k['Status Jadwal']);
+      if (logStatus === 'lebih awal' && !st.includes('lebih awal')) return false;
+      if (logStatus === 'tepat waktu' && !st.includes('tepat waktu')) return false;
+      if (q && !JSON.stringify(k).toLowerCase().includes(q)) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      const av = String(a[logSortKey] || '');
+      const bv = String(b[logSortKey] || '');
+      return logSortDir === 'asc' ? av.localeCompare(bv, 'id') : bv.localeCompare(av, 'id');
+    });
+
+  const totalPages = Math.max(1, Math.ceil(filteredKj.length / logPageSize));
+  const safePage = Math.min(logPage, totalPages);
+  const startIdx = (safePage - 1) * logPageSize;
+  const pagedKj = filteredKj.slice(startIdx, startIdx + logPageSize);
   const latestTs = kunjunganRows[0] && kunjunganRows[0]['Timestamp'];
+
+  const toggleSort = (key) => {
+    if (logSortKey === key) setLogSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setLogSortKey(key);
+      setLogSortDir('asc');
+    }
+    setLogPage(1);
+  };
+  const sortArrow = (key) => (logSortKey === key ? (logSortDir === 'asc' ? ' ▲' : ' ▼') : ' ↕');
 
   return (
     <section>
@@ -602,36 +684,54 @@ export default function AdminDashboard({ tab, appData }) {
               Catatan aktivitas kunjungan lapangan petugas pencacah beserta bukti foto
             </p>
           </div>
-          <div className="search-input-wrap">
-            <input
-              type="text"
-              placeholder="Cari petugas atau sampel..."
-              value={searchKj}
-              onChange={(e) => setSearchKj(e.target.value)}
-            />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <select
+              value={logPageSize}
+              onChange={(e) => { setLogPageSize(Number(e.target.value)); setLogPage(1); }}
+              style={{ width: 'auto', padding: '6px 10px', fontSize: 12, background: '#faf8f3' }}
+            >
+              {[10, 15, 25, 50, 100].map((sz) => (
+                <option key={sz} value={sz}>{sz} baris</option>
+              ))}
+            </select>
+            <div className="search-input-wrap">
+              <input
+                type="text"
+                placeholder="Cari petugas atau sampel..."
+                value={searchKj}
+                onChange={(e) => { setSearchKj(e.target.value); setLogPage(1); }}
+              />
+            </div>
           </div>
         </div>
         <div className="filter-chips">
-          <button type="button" className={`chip-btn ${logStatus === 'all' ? 'active' : ''}`} onClick={() => setLogStatus('all')}>
+          <button type="button" className={`chip-btn ${logStatus === 'all' ? 'active' : ''}`} onClick={() => { setLogStatus('all'); setLogPage(1); }}>
             Semua ({total})
           </button>
-          <button type="button" className={`chip-btn ${logStatus === 'lebih awal' ? 'active' : ''}`} onClick={() => setLogStatus('lebih awal')}>
+          <button type="button" className={`chip-btn ${logStatus === 'lebih awal' ? 'active' : ''}`} onClick={() => { setLogStatus('lebih awal'); setLogPage(1); }}>
             Lebih Awal ({earlyCount})
           </button>
-          <button type="button" className={`chip-btn ${logStatus === 'tepat waktu' ? 'active' : ''}`} onClick={() => setLogStatus('tepat waktu')}>
+          <button type="button" className={`chip-btn ${logStatus === 'tepat waktu' ? 'active' : ''}`} onClick={() => { setLogStatus('tepat waktu'); setLogPage(1); }}>
             Tepat Waktu ({onTimeCount})
           </button>
         </div>
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Waktu</th><th>Petugas</th><th>Sampel</th><th>Kerjaan</th><th>Status</th><th>Foto</th></tr>
+              <tr>
+                <th style={{ cursor: 'pointer' }} onClick={() => toggleSort('Timestamp')}>Waktu{sortArrow('Timestamp')}</th>
+                <th style={{ cursor: 'pointer' }} onClick={() => toggleSort('Nama Petugas')}>Petugas{sortArrow('Nama Petugas')}</th>
+                <th style={{ cursor: 'pointer' }} onClick={() => toggleSort('ID Sampel')}>Sampel{sortArrow('ID Sampel')}</th>
+                <th style={{ cursor: 'pointer' }} onClick={() => toggleSort('Kerjaan')}>Kerjaan{sortArrow('Kerjaan')}</th>
+                <th style={{ cursor: 'pointer' }} onClick={() => toggleSort('Status Jadwal')}>Status{sortArrow('Status Jadwal')}</th>
+                <th>Foto</th>
+              </tr>
             </thead>
             <tbody>
-              {filteredKj.length === 0 ? (
+              {pagedKj.length === 0 ? (
                 <tr><td colSpan={6}>Belum ada log kunjungan.</td></tr>
               ) : (
-                filteredKj.map((k, i) => {
+                pagedKj.map((k, i) => {
                   const stRaw = k['Status Jadwal'] || 'Tepat Waktu';
                   const badgeCls = norm(stRaw).includes('tepat') ? 'badge-ok' : 'badge-warn';
                   return (
@@ -658,8 +758,20 @@ export default function AdminDashboard({ tab, appData }) {
           </table>
         </div>
         <div className="table-foot">
-          <span>Menampilkan {filteredKj.length} dari {total} kunjungan lapangan</span>
-          <span>Sinkronisasi terakhir: {latestTs ? formatShortDate(latestTs) : nowDateLabel()}</span>
+          <span>
+            Menampilkan {filteredKj.length ? startIdx + 1 : 0}–{Math.min(startIdx + logPageSize, filteredKj.length)} dari {filteredKj.length} data • Sinkronisasi: {latestTs ? formatShortDate(latestTs) : nowDateLabel()}
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button type="button" className="btn btn-outline btn-sm" disabled={safePage <= 1} onClick={() => setLogPage((p) => Math.max(1, p - 1))}>
+              ‹ Prev
+            </button>
+            <span style={{ fontSize: 11.5, fontWeight: 700, padding: '0 6px' }}>
+              {safePage} / {totalPages}
+            </span>
+            <button type="button" className="btn btn-outline btn-sm" disabled={safePage >= totalPages} onClick={() => setLogPage((p) => Math.min(totalPages, p + 1))}>
+              Next ›
+            </button>
+          </div>
         </div>
       </div>
     </section>

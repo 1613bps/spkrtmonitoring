@@ -54,11 +54,7 @@ export default function AdminDashboard({ tab, appData }) {
     return [...names].sort((a, b) => a.localeCompare(b, 'id'));
   }, [profilRows, alokasiRows]);
 
-  const activePpl = useMemo(() => {
-    if (selectedPpl) return selectedPpl;
-    if (!pplOptions.length) return '';
-    return pplOptions.find((n) => norm(n).includes('feri romadon')) || pplOptions[0];
-  }, [selectedPpl, pplOptions]);
+  const activePpl = selectedPpl;
 
   const hierarchyEntries = useMemo(() => {
     const q = norm(searchPml);
@@ -528,6 +524,7 @@ export default function AdminDashboard({ tab, appData }) {
           </div>
         </div>
 
+        {activePpl && (
         <div className="card">
           <div className="card-head">
             <div>
@@ -634,6 +631,7 @@ export default function AdminDashboard({ tab, appData }) {
             })
           )}
         </div>
+        )}
       </section>
     );
   }
